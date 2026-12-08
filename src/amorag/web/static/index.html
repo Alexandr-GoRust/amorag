@@ -129,8 +129,11 @@
   .fact.sel { background:var(--panel); box-shadow:inset 2px 0 0 var(--gold); }
   .fact.dead .txt { opacity:.45; text-decoration:line-through; }
   .fact .no { color:var(--dim); font-size:.78rem; width:2.6rem; flex:none; font-family:var(--mono); }
-  .fact .txt { flex:1; min-width:0; font-size:.95rem; }
-  .fact .mt { color:var(--dim); font-size:.78rem; flex:none; text-align:right; }
+  /* текст записи не сжимается строкой-справкой (род, id, автор, дата, координаты):
+     справка усекается многоточием с конца */
+  .fact .txt { flex:1 0 16rem; min-width:0; font-size:.95rem; }
+  .fact .mt { color:var(--dim); font-size:.78rem; flex:0 1 auto; min-width:0; text-align:right;
+              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fact .chip { color:var(--gold); }
   .fact .score { color:var(--gold); font-size:.8rem; flex:none; }
   .fact .fid { color:var(--dim); font-size:.72rem; border:1px solid var(--border);
@@ -186,11 +189,12 @@
   .detail textarea { width:100%; min-height:9rem; background:none; border:1px solid var(--gold);
                      border-radius:.6rem; color:var(--text); font:inherit; padding:.7rem;
                      resize:vertical; }
-  .detail dl { display:grid; grid-template-columns:1fr 1fr; gap:.55rem 1rem; margin:.2rem 0;
-               border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  /* узкая панель — одна колонка: пары «название — значение» не рвут слова; широкая — две */
+  .detail dl { display:grid; grid-template-columns:repeat(auto-fit, minmax(15rem, 1fr)); gap:.55rem 1rem;
+               margin:.2rem 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border);
                padding:.75rem 0; }
-  .detail dl div { display:flex; gap:.5rem; font-size:.85rem; }
-  .detail dt { color:var(--dim); flex:none; } .detail dd { margin:0; overflow-wrap:anywhere; }
+  .detail dl div { display:flex; flex-wrap:wrap; gap:.25rem .5rem; font-size:.85rem; }
+  .detail dt { color:var(--dim); flex:none; } .detail dd { margin:0; overflow-wrap:break-word; }
   .tagedit { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
   .tagedit .tg { border:1px solid var(--gold2); border-radius:99px; padding:.15rem .65rem;
                  font-size:.8rem; color:var(--gold); }
@@ -904,6 +908,14 @@ function draw(ts){
   }
   const placed = [];
   labelHits = [];
+  // зона легенды занята: подписи родов поверх неё не рисуются
+  if ($("#legend").style.display !== "none") {
+    const lr = $("#legend").getBoundingClientRect(), crr = cv.getBoundingClientRect();
+    for (let yy = (lr.top - crr.top) * devicePixelRatio; yy < (lr.bottom - crr.top) * devicePixelRatio;
+         yy += 13 * devicePixelRatio) {
+      placed.push({x: (lr.left - crr.left) * devicePixelRatio, y: yy, w: lr.width * devicePixelRatio});
+    }
+  }
   const shown = zoom > 1.3 ? centroids : centroids.slice(0,10);
   for (const c of shown) {
     const [ang, rad] = ringPos(c.tg);
@@ -1335,6 +1347,8 @@ function setMode(m){
   $("#list").style.display = m === "catalog" ? "flex" : "none";
   $("#tree").style.display = m === "tree" ? "flex" : "none";
   $("#legend").style.display = m === "orbit" ? "block" : "none";
+  // подсказка про колесо и свиток относится только к карте
+  $("#tHint").style.display = m === "orbit" ? "" : "none";
   updateBulk();
   if (m === "tree") buildTree();
   if (m === "catalog") buildJournal();

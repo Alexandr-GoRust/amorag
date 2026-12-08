@@ -54,7 +54,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "*" = ["*.md"]
-"amorag.web" = ["static/*.html", "static/*.js"]
+"amorag.web" = ["static/*.html", "static/*.js", "static/*.png"]
 "amorag.tg" = ["assets/*.png"]
 
 # third-party notices (Lucide ISC и зависимости) едут в sdist и wheel:

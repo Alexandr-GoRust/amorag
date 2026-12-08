@@ -213,6 +213,13 @@ def _create_fastapi(store: QdrantStore | None = None) -> FastAPI:
                 "collection": store.collection,
                 "embedder": getattr(store.embedder, "model", "")}
 
+    # объявлен в схеме OpenAPI (CountResponse); регистрируется ДО /api/facts/{fact_id},
+    # иначе слово «count» попадает в маршрут с идентификатором
+    @app.get("/api/facts/count")
+    def count_facts(request: Request):
+        _guard(request)
+        return {"count": store.count_facts(), "collection": store.collection}
+
     @app.get("/api/facts/{fact_id}")
     def get_fact(fact_id: str, request: Request):
         _guard(request)

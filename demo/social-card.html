@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AMORAG — карточка репозитория</title>
+<!--
+  Социальная карточка 1280×640 для настроек репозитория на GitHub и эмблема
+  с прозрачными углами для README. Рендерит scripts/shoot-demo.mjs.
+-->
+<style>
+  html, body { margin: 0; }
+  body { width: 1280px; height: 640px; overflow: hidden; position: relative; background: #0F0C07; color: #EFE6D2;
+    font-family: ui-monospace, Menlo, "SF Mono", "Cascadia Mono", monospace; }
+  .glow { position: absolute; inset: 0; background:
+    radial-gradient(60% 80% at 18% 50%, rgba(210, 172, 103, .22), transparent 70%),
+    radial-gradient(50% 70% at 85% 20%, rgba(210, 172, 103, .10), transparent 70%); }
+  .wrap { position: relative; display: flex; align-items: center; gap: 3.4rem; padding: 0 4.5rem; height: 100%; box-sizing: border-box; }
+  #emblem { width: 21rem; height: 21rem; border-radius: 50%; flex: none;
+    box-shadow: 0 0 0 2px #D2AC67, 0 0 4rem rgba(210, 172, 103, .25); }
+  h1 { font-size: 5.2rem; letter-spacing: .26em; color: #D2AC67; margin: 0; line-height: 1; font-weight: 700; }
+  .lotr { font-style: italic; color: #D2AC67; font-size: 1.6rem; letter-spacing: .06em; margin: .9rem 0 1.7rem; }
+  .lead { font-size: 1.5rem; line-height: 1.5; margin: 0 0 1.7rem; max-width: 46rem; }
+  .parts { font-size: 1.25rem; color: #A08C63; }
+  .url { position: absolute; left: 4.5rem; bottom: 2.4rem; font-size: 1.2rem; color: #8F7B52; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <img id="emblem" src="../src/amorag/web/static/logo.png" alt="AMORAG">
+  <div>
+    <h1>AMORAG</h1>
+    <div class="lotr">Lord of the Lore</div>
+    <p class="lead">Общая память для ИИ-агентов: факты с датами и числами, поиск по смыслу примерно за 100 мс.
+      Всё локально — Qdrant и Ollama, без облака и без тяжёлых моделей.</p>
+    <div class="parts">командная строка · сервер MCP · веб-интерфейс · бот Telegram</div>
+  </div>
+</div>
+<div class="url">github.com/Alexandr-GoRust/amorag</div>
+<script>
+  // Эмблема README: тот же рисунок, но вне круга прозрачно — на тёмной теме GitHub не видно белых углов.
+  // Картинку передают встроенной в страницу ссылкой: тогда холст не считается «чужим», и его можно выгрузить.
+  window.emblemPng = src => new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;   // в README эмблема показывается не шире 200 px
+      const x = c.getContext("2d");
+      x.drawImage(img, 0, 0, 256, 256);
+      x.globalCompositeOperation = "destination-in";
+      x.beginPath();
+      x.arc(c.width / 2, c.height / 2, c.width / 2, 0, Math.PI * 2);
+      x.fill();
+      ok(c.toDataURL("image/png").split(",")[1]);
+    };
+    img.onerror = () => fail(new Error("эмблема не загрузилась"));
+    img.src = src;
+  });
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 # и падал с ImportError («partially initialized module ... circular import»).
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
+from qdrant_client.http.exceptions import UnexpectedResponse
 
 from .embedder import OllamaEmbedder
 from .netutil import client_kwargs
@@ -332,11 +333,20 @@ class QdrantStore:
         )
 
     def get(self, point_id: str) -> Optional[Dict[str, Any]]:
-        """Один факт по id (payload + _id) или None."""
+        """Один факт по id (payload + _id) или None.
+
+        Идентификатор, который не может быть точкой Qdrant (не UUID и не целое),
+        тоже означает «не найден»: интерфейс отвечает 404, а не ошибкой 500.
+        """
         client = self._get_client()
-        points = client.retrieve(
-            collection_name=self.collection, ids=[point_id], with_payload=True
-        )
+        try:
+            points = client.retrieve(
+                collection_name=self.collection, ids=[point_id], with_payload=True
+            )
+        except UnexpectedResponse as e:
+            if e.status_code == 400 and b"not a valid point ID" in (e.content or b""):
+                return None
+            raise
         if not points:
             return None
         p = points[0]
