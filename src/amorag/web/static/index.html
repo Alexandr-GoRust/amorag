@@ -1,0 +1,1552 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMORAG — архив преданий</title>
+<style>
+  :root {
+    --bg:#0F0C07; --bg2:#141009; --panel:rgba(210,172,103,.055); --border:#3A3223;
+    --text:#EFE6D2; --dim:#A99877; --gold:#D2AC67; --gold2:#8F6B2A;
+    --warn:#D9B441; --danger:#C96A5A; --ok:#8FA864; --fade:#C98A4B;
+    --mono:ui-monospace,Menlo,"JetBrains Mono",monospace;
+    --fs:18px; --scw:clamp(21rem, 25vw, 30rem);
+  }
+  [data-theme="parchment"] {
+    --bg:#E9DFC5; --bg2:#E2D6B8; --panel:rgba(43,36,24,.05); --border:#B9AA84;
+    --text:#2B2418; --dim:#645B47; --gold:#8A681F; --gold2:#6E5318;
+    --warn:#8F6408; --danger:#A33B2E; --ok:#4E6B2E; --fade:#8F5B1E;
+  }
+  * { box-sizing:border-box; margin:0; }
+  html { font-size: var(--fs); }
+  body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 var(--mono);
+         overflow:hidden; height:100vh; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+  .app { display:grid; grid-template-columns:17rem minmax(0,1fr) var(--scw); height:100vh; }
+  @media (min-width:1800px){ .app{ grid-template-columns:20rem minmax(0,1fr) var(--scw);} }
+  ::-webkit-scrollbar { width:8px; } ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  /* ── Рейка ── */
+  .rail { border-right:1px solid var(--border); padding:1.1rem 1rem .9rem; overflow:hidden;
+          display:flex; flex-direction:column; gap:1.05rem;
+          background:linear-gradient(180deg,var(--bg2),var(--bg) 240px); }
+  .rail-top { display:flex; flex-direction:column; gap:1.05rem; flex:none; }
+  .rail-list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column;
+               gap:1.05rem; padding-bottom:.4rem;
+               scrollbar-width:none; }
+  .rail-list::-webkit-scrollbar { display:none; }
+  .brand { text-align:center; padding-bottom:.2rem; border-bottom:1px solid var(--border); }
+  .brand img, .gate img { width:5.2rem; height:5.2rem; display:block; margin:0 auto .4rem;
+    border-radius:50%; border:1px solid var(--gold2); object-fit:cover; }
+  .brand h1 { font:700 1.5rem/1 var(--mono); letter-spacing:.22em; color:var(--gold); margin:0; }
+  .brand p { margin:.35rem 0 .5rem; color:var(--dim); font-size:.74rem; letter-spacing:.06em; }
+  .brand p.lotr, .gate p.lotr { font-family:var(--mono); font-style:italic; color:var(--gold);
+    font-size:.8rem; letter-spacing:.08em; margin:.2rem 0; }
+  .gate p.lotr { font-size:1rem; margin:.1rem 0 .3rem; }
+  .modes { display:flex; border:1px solid var(--border); border-radius:.6rem; overflow:hidden; }
+  .modes button { flex:1; background:none; border:none; color:var(--dim); padding:.5rem 0;
+                  cursor:pointer; letter-spacing:.09em; font-size:.8rem; }
+  .modes button.on { background:var(--gold); color:var(--bg); font-weight:600; }
+  .railrow { display:flex; gap:.5rem; align-items:stretch; }
+  .rail input { width:100%; background:none; border:1px solid var(--border); color:var(--text);
+                border-radius:.6rem; padding:.5rem .7rem; font-size:.88rem; }
+  .rail input:focus { outline:1px solid var(--gold); }
+  .gear { background:none; border:1px solid var(--border); border-radius:.6rem; color:var(--dim);
+          width:2.4rem; flex:none; cursor:pointer; font-size:1rem; }
+  .gear:hover { color:var(--gold); border-color:var(--gold); }
+  .addbtn { background:none; border:1px solid var(--gold); color:var(--gold); border-radius:.6rem;
+            padding:.5rem .8rem; cursor:pointer; font-size:.88rem; width:100%; letter-spacing:.05em; }
+  .addbtn:hover { background:var(--panel); }
+  .rail h2.sec { font-size:.7rem; color:var(--dim); margin:.35rem 0 .3rem; font-weight:550;
+             letter-spacing:.18em; cursor:pointer; user-select:none;
+             display:flex; align-items:center; gap:.5rem; }
+  .rail h2.sec .hcnt { color:var(--gold); font-size:.7rem; font-weight:600; }
+  .rail h2.sec .chev { margin-left:auto; font-size:.6rem; transition:transform .15s;
+                       color:var(--dim); }
+  .rail h2.sec.collapsed .chev { transform:rotate(-90deg); }
+  .stat,.tag,.auth { display:flex; justify-content:space-between; padding:.38rem .6rem;
+                     border-radius:.55rem; color:var(--dim); cursor:pointer; font-size:.9rem; }
+  .stat.on { background:var(--panel); color:var(--text); box-shadow:inset 2px 0 0 var(--gold); }
+  .tag.on,.auth.on { color:var(--gold); background:var(--panel); }
+  .more { color:var(--dim); font-size:.76rem; padding:.3rem .6rem; opacity:.8; }
+
+  /* Свиток версии — статично внизу, вне скролла */
+  .seal { display:flex; align-items:stretch; flex:none;
+          filter:drop-shadow(0 3px 8px rgba(0,0,0,.4));
+          box-shadow:0 -10px 18px -6px rgba(0,0,0,.55); border-radius:.3rem; }
+  .seal-roll { width:.55rem; border-radius:.28rem;
+    background:linear-gradient(90deg,var(--gold2),var(--gold) 45%,var(--gold2));
+    box-shadow:inset 0 0 3px rgba(0,0,0,.45); }
+  .seal-body { flex:1; padding:.55rem .7rem; margin:0 .12rem;
+    background:linear-gradient(180deg,#D9CBA6,#CBBB92 70%,#D5C69E);
+    color:#4A3E28;
+    border-top:1px solid rgba(255,255,255,.35); border-bottom:1px solid rgba(0,0,0,.25);
+    clip-path:polygon(0 4%,100% 0,98% 96%,2% 100%); }
+  [data-theme="parchment"] .seal-body { background:linear-gradient(180deg,#F2EAD4,#E4D8B6 70%,#EDE2C6); }
+  .seal-ver { font-family:var(--mono); font-weight:700; letter-spacing:.14em; font-size:.78rem;
+              color:#6E5318; border-bottom:1px solid rgba(110,83,24,.35); padding-bottom:.25rem;
+              margin-bottom:.3rem; }
+  .seal-txt { font-size:.68rem; line-height:1.75; }
+  .seal-txt b { color:#6E5318; font-weight:700; }
+  .seal-txt .seal-link:hover { text-decoration:underline; }
+  .seal-txt .go { color:#6E5318; font-size:.62rem; opacity:.85; }
+  .tag-link:hover { border-color:var(--gold) !important; }
+
+  /* ── Сцена ── */
+  .scene { position:relative; overflow:hidden; }
+  canvas#cv { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+  .scanline { position:absolute; left:0; right:0; height:2px; pointer-events:none;
+              background:linear-gradient(90deg,transparent,var(--gold),transparent); opacity:0; top:0; }
+  .hovercard { position:absolute; pointer-events:none; max-width:19rem; background:var(--bg);
+               border:1px solid var(--gold2); border-radius:.6rem; padding:.6rem .75rem;
+               font-size:.84rem; color:var(--dim); display:none; z-index:5; line-height:1.45; }
+  .hovercard b { color:var(--text); display:block; margin-bottom:.2rem; font-weight:500; }
+  .legend { position:absolute; left:1rem; top:.8rem; color:var(--dim); font-size:.75rem;
+            line-height:1.6; border:1px solid var(--border); border-radius:.6rem;
+            padding:.5rem .8rem; background:var(--bg); max-width:16rem; }
+  .legend i { font-style:normal; color:var(--gold); }
+  .hint { position:absolute; bottom:.7rem; left:1rem; color:var(--dim); font-size:.78rem; }
+
+  /* ── Архив ── */
+  .journal { position:absolute; inset:0; display:none; flex-direction:column; }
+  .jhead { display:flex; gap:1rem; align-items:center; padding:.8rem 1.2rem;
+           border-bottom:1px solid var(--border); color:var(--dim); font-size:.82rem; }
+  .jhead select { background:var(--bg); border:1px solid var(--border); color:var(--text);
+                  border-radius:.5rem; padding:.3rem 2rem .3rem .7rem; font-size:.82rem;
+                  min-width:14rem;
+                  appearance:none; -webkit-appearance:none; cursor:pointer;
+                  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23A99877' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+                  background-repeat:no-repeat; background-position:right .6rem center; }
+  .jhead .cnt { margin-left:auto; font-family:var(--mono); color:var(--gold); }
+  .jrows { flex:1; overflow:auto; }
+  .jfoot { display:flex; gap:.9rem; align-items:center; justify-content:center;
+           padding:.6rem; border-top:1px solid var(--border); color:var(--dim); font-size:.85rem; }
+  .jfoot button { background:none; border:1px solid var(--border); border-radius:.5rem;
+                  padding:.25rem .8rem; cursor:pointer; color:var(--text); }
+  .jfoot button:disabled { opacity:.35; cursor:default; }
+  .fact { display:flex; gap:.9rem; padding:.75rem 1.2rem; border-bottom:1px solid var(--border);
+          cursor:pointer; align-items:baseline; }
+  .fact:hover { background:var(--panel); }
+  .fact.sel { background:var(--panel); box-shadow:inset 2px 0 0 var(--gold); }
+  .fact.dead .txt { opacity:.45; text-decoration:line-through; }
+  .fact .no { color:var(--dim); font-size:.78rem; width:2.6rem; flex:none; font-family:var(--mono); }
+  .fact .txt { flex:1; min-width:0; font-size:.95rem; }
+  .fact .mt { color:var(--dim); font-size:.78rem; flex:none; text-align:right; }
+  .fact .chip { color:var(--gold); }
+  .fact .score { color:var(--gold); font-size:.8rem; flex:none; }
+  .fact .fid { color:var(--dim); font-size:.72rem; border:1px solid var(--border);
+               border-radius:.35rem; padding:0 .35rem; background:none; cursor:copy; }
+  .fact .fid:hover { color:var(--gold); border-color:var(--gold); }
+  .fact input[type=checkbox] { appearance:none; -webkit-appearance:none; width:1.1rem; height:1.1rem;
+    border:1px solid var(--gold2); border-radius:.3rem; background:none; cursor:pointer;
+    position:relative; flex:none; align-self:center; transition:background .15s,border-color .15s; }
+  .fact input[type=checkbox]:hover { border-color:var(--gold); }
+  .fact input[type=checkbox]:checked { background:var(--gold); border-color:var(--gold); }
+  .fact input[type=checkbox]:checked::after { content:"✓"; position:absolute; inset:0;
+    display:grid; place-items:center; color:var(--bg); font-size:.8rem; font-weight:700; }
+  .bulk { position:absolute; left:50%; transform:translateX(-50%); bottom:1rem; z-index:6;
+          display:none; gap:.55rem; align-items:center; background:var(--bg);
+          border:1px solid var(--gold2); border-radius:.7rem; padding:.5rem .8rem;
+          box-shadow:0 8px 30px rgba(0,0,0,.55); flex-wrap:wrap; max-width:min(90vw,46rem); }
+  .bulk.open { display:flex; }
+  .bulk span.n { color:var(--gold); font-size:.85rem; margin-right:.2rem; }
+  .bulk select, .bulk input { background:var(--bg); border:1px solid var(--border);
+    color:var(--text); border-radius:.5rem; padding:.3rem .55rem; font-size:.8rem; }
+  .bulk select { max-width:11rem; }
+  .bulk input { width:9rem; }
+  .bulk button { background:none; border:1px solid var(--border); border-radius:.5rem;
+                 padding:.35rem .65rem; font-size:.8rem; cursor:pointer; }
+  .bulk .amber { color:var(--warn); border-color:var(--warn); }
+  .bulk .red { color:var(--danger); border-color:var(--danger); }
+
+  /* ── Древо ── */
+  .tree { position:absolute; inset:0; display:none; flex-direction:column;
+          overflow:auto; padding:.9rem 1.2rem; }
+  .tw { border:1px solid var(--border); border-radius:.7rem; margin-bottom:.7rem; }
+  .tw > .th { display:flex; justify-content:space-between; align-items:center;
+              padding:.6rem .9rem; cursor:pointer; color:var(--gold);
+              font-family:var(--mono); font-size:1.02rem; }
+  .tw > .th b { color:var(--dim); font-weight:400; font-size:.8rem; }
+  .tw .titems { display:none; border-top:1px solid var(--border); }
+  .tw.open > .titems { display:block; }
+  .titem { display:flex; gap:.8rem; padding:.55rem .9rem; border-bottom:1px solid var(--border);
+           cursor:pointer; font-size:.9rem; align-items:baseline; }
+  .titem:hover { background:var(--panel); }
+  .titem:last-child { border-bottom:none; }
+  .titem .mt { margin-left:auto; color:var(--dim); font-size:.76rem; flex:none; }
+  .titem.dead { opacity:.4; }
+
+  /* ── Панель свитка ── */
+  .detail { border-left:1px solid var(--border); padding:1.2rem 1.2rem .9rem; display:none;
+            flex-direction:column; gap:.8rem; overflow:auto;
+            background:linear-gradient(180deg,var(--bg2),var(--bg) 200px); }
+  .detail.open { display:flex; }
+  .detail .cap { color:var(--gold); font-size:.72rem; letter-spacing:.2em; }
+  .detail .full { font-family:var(--mono); font-size:1.04rem; line-height:1.68;
+                  white-space:pre-wrap; word-wrap:break-word; flex:1; }
+  .detail textarea { width:100%; min-height:9rem; background:none; border:1px solid var(--gold);
+                     border-radius:.6rem; color:var(--text); font:inherit; padding:.7rem;
+                     resize:vertical; }
+  .detail dl { display:grid; grid-template-columns:1fr 1fr; gap:.55rem 1rem; margin:.2rem 0;
+               border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+               padding:.75rem 0; }
+  .detail dl div { display:flex; gap:.5rem; font-size:.85rem; }
+  .detail dt { color:var(--dim); flex:none; } .detail dd { margin:0; overflow-wrap:anywhere; }
+  .tagedit { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+  .tagedit .tg { border:1px solid var(--gold2); border-radius:99px; padding:.15rem .65rem;
+                 font-size:.8rem; color:var(--gold); }
+  .tagedit .tg i { font-style:normal; margin-left:.3rem; color:var(--dim); cursor:pointer; }
+  .tagedit .add { border:1px dashed var(--border); border-radius:99px; padding:.15rem .65rem;
+                  font-size:.8rem; color:var(--dim); background:none; cursor:pointer; }
+  .tagedit select { background:var(--bg); border:1px solid var(--border); color:var(--text);
+                    border-radius:99px; padding:.15rem .65rem; font-size:.8rem; max-width:12rem; }
+  .authorline { display:flex; gap:.4rem; align-items:center; font-size:.82rem; }
+  .authorline input { flex:1; min-width:0; background:none; border:1px solid var(--border);
+                      color:var(--text); border-radius:.5rem; padding:.3rem .6rem; font-size:.82rem; }
+  .authorline .rules { color:var(--dim); font-size:.7rem; }
+  .acts { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.1rem; }
+  .acts button { font-size:.85rem; border-radius:.6rem; padding:.5rem .85rem; cursor:pointer;
+                 background:none; border:1px solid var(--border); color:var(--text); }
+  .acts .primary { background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:600; }
+  .acts .ok { color:var(--ok); border-color:var(--ok); }
+  .acts .amber { color:var(--warn); border-color:var(--warn); }
+  .acts .fade { color:var(--fade); border-color:var(--fade); }
+  .acts .red { color:var(--danger); border-color:var(--danger); }
+  .bulk .fade { color:var(--fade); border-color:var(--fade); }
+  .acts button:disabled { opacity:.4; cursor:default; }
+  .idline { color:var(--dim); font-size:.75rem; }
+  .idline .detail-copy { color:var(--gold); cursor:pointer; text-decoration:underline dotted;
+                         background:none; border:none; font:inherit; padding:0; }
+  .nearcap { color:var(--dim); font-size:.7rem; letter-spacing:.18em; }
+  .near { cursor:pointer; font-size:.85rem; color:var(--dim);
+          border-left:2px solid var(--border); padding-left:.6rem; }
+  .near:hover { color:var(--text); }
+
+  /* ── Настройки / подтверждение / тост / врата ── */
+  #overlay { position:absolute; inset:0; z-index:8; background:rgba(0,0,0,.45); display:none; }
+  #overlay.open { display:block; }
+  .settings { position:absolute; z-index:9; right:0; top:0; bottom:0; width:23rem; max-width:92vw;
+              background:var(--bg2); border-left:1px solid var(--gold2); padding:1.2rem;
+              display:none; flex-direction:column; gap:1rem; overflow:auto;
+              box-shadow:-12px 0 40px rgba(0,0,0,.5); }
+  .settings.open { display:flex; }
+  .settings h3 { margin:0; font-family:var(--mono); font-size:1.15rem; color:var(--gold); }
+  .set { display:flex; flex-direction:column; gap:.3rem; }
+  .set label { color:var(--dim); font-size:.74rem; letter-spacing:.14em; }
+  .set .seg { display:flex; border:1px solid var(--border); border-radius:.6rem; overflow:hidden; }
+  .set .seg button { flex:1; background:none; border:none; color:var(--dim); padding:.45rem 0;
+                     cursor:pointer; font-size:.85rem; }
+  .set .seg button.on { background:var(--gold); color:var(--bg); }
+  .set input[type=range] { width:100%; accent-color:var(--gold); }
+  .set .val { color:var(--gold); font-size:.82rem; }
+  .hint-pop { position:fixed; z-index:60; pointer-events:none; display:none;
+    background:var(--bg2); color:var(--text); border:1px solid var(--gold);
+    border-radius:.6rem; padding:.5rem .8rem; font-size:.8rem; line-height:1.55;
+    max-width:20rem; box-shadow:0 8px 30px rgba(0,0,0,.55); white-space:pre-wrap; }
+  .hint-pop b { color:var(--gold); }
+  .toast { position:fixed; z-index:30; left:50%; bottom:1.4rem; transform:translateX(-50%);
+           background:var(--bg); border:1px solid var(--gold); color:var(--text);
+           border-radius:.6rem; padding:.55rem 1rem; font-size:.88rem; display:none; max-width:80vw; }
+  .confirm { position:absolute; z-index:12; left:50%; top:36%; transform:translateX(-50%);
+             display:none; flex-direction:column; gap:.8rem; background:var(--bg2);
+             border:1px solid var(--danger); border-radius:.8rem; padding:1.1rem 1.3rem;
+             box-shadow:0 10px 40px rgba(0,0,0,.6); max-width:26rem; }
+  .confirm.open { display:flex; }
+  .confirm p { margin:0; font-size:.95rem; }
+  .confirm .row { display:flex; gap:.6rem; justify-content:flex-end; }
+  .confirm .row button { font-size:.85rem; border-radius:.6rem; padding:.5rem .85rem; cursor:pointer;
+                 background:none; border:1px solid var(--border); color:var(--text); }
+  .confirm .row button:hover { border-color:var(--dim); }
+  .confirm .row .danger { color:var(--danger); border-color:var(--danger); }
+  .confirm .row .danger:hover { background:rgba(217,79,56,.12); }
+  .confirm .row .fade { color:var(--fade); border-color:var(--fade); }
+  .confirm .row .fade:hover { background:rgba(196,150,88,.10); }
+  .gate { position:fixed; inset:0; z-index:40; background:var(--bg); display:none;
+          flex-direction:column; align-items:center; justify-content:center; gap:1rem; }
+  .gate.open { display:flex; }
+  .gate img { width:7rem; height:7rem; }
+  .gate h1 { font:700 2rem/1 var(--mono); letter-spacing:.3em; color:var(--gold); margin:0; }
+  .gate p { color:var(--dim); font-size:.85rem; margin:0; }
+  .gate input { background:none; border:1px solid var(--gold2); color:var(--text);
+                border-radius:.6rem; padding:.6rem .9rem; font-size:.95rem; width:20rem;
+                text-align:center; }
+  .gate button { background:var(--gold); color:var(--bg); border:none; border-radius:.6rem;
+                 padding:.6rem 1.6rem; font-weight:600; cursor:pointer; letter-spacing:.06em; }
+
+  /* ── мобильные/узкие ── */
+  .burger, .close-panel { display:none; }
+  @media (max-width: 900px) {
+    .app { display:block; }
+    .rail { position:fixed; top:0; left:0; bottom:0; width:min(17rem, 84vw); z-index:25;
+            transform:translateX(-105%); transition:transform .22s; }
+    .rail.open { transform:translateX(0); }
+    .scene { height:100vh; }
+    .burger { display:inline-grid; background:none; border:1px solid var(--border);
+              border-radius:.6rem; color:var(--dim); width:2.4rem; font-size:1rem; }
+    .detail { position:fixed; top:0; right:0; bottom:0; width:min(var(--scw, 26rem), 100vw); z-index:26;
+              transform:translateX(105%); transition:transform .22s; display:flex; }
+    .detail.open { transform:translateX(0); }
+    .close-panel { display:inline-grid; background:none; border:1px solid var(--border);
+                   border-radius:.5rem; color:var(--dim); width:2rem; margin-left:auto; }
+    .settings { width:min(23rem, 92vw); }
+  }
+</style>
+<div class="app" id="app">
+  <nav class="rail" id="sidebar">
+   <div class="rail-top">
+    <div class="brand">
+      <img src="/static/logo.png" alt="Lord of the Lore">
+      <h1>AMORAG</h1>
+      <p class="lotr">Lord of the Lore</p>
+      <p id="tSub">агентская память · архив преданий</p>
+    </div>
+    <div class="railrow">
+      <div class="modes" style="flex:1">
+        <button class="on" id="mOrbit">КАРТА</button><button id="mCatalog">АРХИВ</button><button id="mTree">ДРЕВО</button>
+      </div>
+      <button class="gear" id="bGear" data-hint="НАСТРОЙКИ:
+оформление, язык, масштаб,
+ширина панели, анимации, хранилище">⚙</button>
+    </div>
+    <input id="q" placeholder="сканировать архив…">
+    <button class="addbtn" id="bAdd" data-hint="ДОБАВИТЬ ЗАПИСЬ:
+новый факт в архив — текст, род, летописец.
+Запись появится в ядре карты (неделя)">+ запись в архив</button>
+    <input id="filterSearch" placeholder="фильтр родов и летописцев…">
+   </div>
+   <div class="rail-list">
+    <h2 id="tStatus" class="sec"><span>СОСТОЯНИЕ</span><span class="hcnt" id="hStatusCnt"></span><span class="chev">▾</span></h2>
+    <div class="sec-body" data-sec="status">
+      <div class="stat" data-f="all"><span id="tAll">Все свитки</span><b id="cAll">—</b></div>
+      <div class="stat on" data-f="active"><span id="tAct">Действующие</span><b id="cAct">—</b></div>
+      <div class="stat" data-f="old"><span id="tDead">Погасшие</span><b id="cOld">—</b></div>
+      <div class="stat" data-f="untagged"><span id="tUnt">Без рода</span><b id="cUnt">—</b></div>
+    </div>
+    <h2 id="tConst" class="sec"><span>РОДЫ ЗНАНИЙ</span><span class="hcnt" id="hTagsCnt"></span><span class="chev">▾</span></h2>
+    <div class="sec-body" data-sec="tags">
+      <div id="tagList"></div>
+    </div>
+    <h2 id="tScribes" class="sec"><span>ЛЕТОПИСЦЫ</span><span class="hcnt" id="hAuthCnt"></span><span class="chev">▾</span></h2>
+    <div class="sec-body" data-sec="authors">
+      <div id="authList"></div>
+    </div>
+   </div>
+    <div class="seal" id="seal">
+      <div class="seal-roll"></div>
+      <div class="seal-body">
+        <div class="seal-ver" id="sealVer">AMORAG</div>
+        <div class="seal-txt" id="sealTxt">…</div>
+      </div>
+      <div class="seal-roll"></div>
+    </div>
+  </nav>
+
+  <main class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="scanline" id="scan"></div>
+    <div class="hovercard" id="hover"></div>
+    <div class="legend" id="legend">
+      <i id="lgCore">ядро</i> — <span id="lgCoreT">записи недели</span> ·
+      <i id="lgRings">кольца</i> — <span id="lgRingsT">роды знаний по свежести</span><br>
+      <i id="lgDim">тусклые</i> — <span id="lgDimT">погасшие</span> ·
+      <i id="lgPos">позиции</i> — <span id="lgPosT">смысловое сходство</span>
+    </div>
+    <div class="journal" id="list">
+      <div class="jhead">
+        <button class="burger" id="burger">☰</button>
+        <span id="tSort">Порядок</span>
+        <select id="sortBy">
+          <option value="date_desc">по дате · новые</option>
+          <option value="date_asc">по дате · старые</option>
+          <option value="tag">по роду</option>
+          <option value="author">по летописцу</option>
+          <option value="score">по релевантности</option>
+        </select>
+        <span class="cnt" id="jCnt"></span>
+        <button class="close-panel" id="closePanel" title="закрыть панель">✕</button>
+      </div>
+      <div class="jrows" id="jrows"></div>
+      <div class="jfoot">
+        <button id="pPrev">‹</button><span id="pLbl"></span><button id="pNext">›</button>
+        <span id="pSize">по 40 на странице</span>
+      </div>
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="bulk" id="bulk">
+      <span class="n" id="bSel">0</span>
+      <select id="bulkTagSel"></select>
+      <button id="bTag" class="amber" data-hint="СМЕНИТЬ РОД:
+выбранным записям присваивается род
+из выпадающего списка">сменить род</button>
+      <input id="bulkAuthorInp" placeholder="летописец…">
+      <button id="bAuthor">назначить</button>
+      <button id="bDead" class="red" title="Мягко: уйдут из выдачи, останутся в архиве">погасить</button>
+      <button id="bErase" class="red" data-hint="СТЕРЕТЬ выбранные — необратимо:
+удаляются из хранилища навсегда">стереть</button>
+      <button id="bClear">снять</button>
+    </div>
+    <div class="confirm" id="confirm">
+      <p id="cMsg"></p>
+      <div class="row"><button id="cNo">Отмена</button><button id="cYes"></button></div>
+    </div>
+    <div class="hint" id="tHint">колесо — зум · перетаскивание — обзор · клик — свиток · ввод — сканирование</div>
+
+    <div id="overlay"></div>
+    <aside class="settings" id="settings">
+      <h3 id="tSettings">Настройки</h3>
+      <div class="set"><label id="lTheme">ОФОРМЛЕНИЕ</label>
+        <div class="seg"><button class="on" id="sDark">ночь</button><button id="sPaper">пергамент</button></div></div>
+      <div class="set"><label id="lUi">ИНТЕРФЕЙС</label>
+        <div class="seg"><button class="on" id="sGalaxy">галактика</button><button id="sClassic" onclick="localStorage.setItem('amorag.ui','classic');location.href='/classic'">классика</button></div></div>
+      <div class="set"><label id="lLang">ЯЗЫК</label>
+        <div class="seg"><button class="on" data-lang="ru">RU</button><button data-lang="en">EN</button></div></div>
+      <div class="set"><label id="lScale">МАСШТАБ ИНТЕРФЕЙСА</label>
+        <input type="range" id="rScale" min="90" max="250" step="5" value="100">
+        <span class="val" id="vScale">100%</span></div>
+      <div class="set"><label id="lWidth">ШИРИНА ПАНЕЛИ СВИТКА</label>
+        <input type="range" id="rWidth" min="20" max="80" step="1" value="27">
+        <span class="val" id="vWidth">27rem</span></div>
+      <div class="set"><label id="lMotion">АНИМАЦИИ</label>
+        <div class="seg"><button class="on" id="mOn">включены</button><button id="mOff">выключены</button></div></div>
+      <div class="set"><label id="lStore">ХРАНИЛИЩЕ</label>
+        <div style="color:var(--dim);font-size:.82rem;line-height:1.65" id="storeInfo">…</div></div>
+      <div class="acts"><button class="primary" id="sClose">Готово</button></div>
+    </aside>
+  </main>
+
+  <aside class="detail" id="detail">
+    <div style="display:flex;align-items:center;gap:.5rem">
+      <span class="cap" id="tObs">СВИТОК</span>
+      <button class="close-panel" id="closeDetail" title="закрыть">✕</button>
+    </div>
+    <div class="full" id="sFull">—</div>
+    <div class="tagedit" id="sTags" style="display:none"></div>
+    <dl>
+      <div><dt id="lTag">Род</dt><dd id="sTag">—</dd></div>
+      <div><dt id="lAgent">Летописец</dt><dd id="sAgent">—</dd></div>
+      <div><dt id="lDate">Дата</dt><dd id="sDate">—</dd></div>
+      <div><dt id="lStat">Состояние</dt><dd id="sStat">—</dd></div>
+    </dl>
+    <div class="authorline" id="authorLine" style="display:none">
+      <span id="lYou">Летописец:</span><input id="sAuthor" placeholder="…">
+      <span class="rules" id="authorRules"></span>
+    </div>
+    <div class="idline"><span id="sId">—</span> · <button class="detail-copy" data-copy="">копировать id</button></div>
+    <div class="acts" id="viewActs">
+      <button class="primary" id="bEdit" data-hint="РЕДАКТИРОВАТЬ:
+изменить текст и род записи.
+Сохранение — Ctrl+S">Редактировать</button>
+      <button class="ok" id="bSup" data-hint="ЗАМЕНИТЬ НОВЫМ:
+создаётся новая запись с твоим текстом,
+старая помечается погасшей (обратимо)">Заменить новым</button>
+      <button class="fade" id="bKill" data-hint="ПОГАСИТЬ — обратимо: запись скрывается из поиска и выдачи, остаётся в архиве в разделе «Погасшие». Вернуть можно">Погасить</button>
+      <button class="red" id="bEraseOne" data-hint="СТЕРЕТЬ — необратимо:
+запись и её вектор удаляются из хранилища.
+Восстановить нельзя">Стереть</button>
+    </div>
+    <div class="acts" id="editActs" style="display:none">
+      <button class="primary" id="bSave">Сохранить</button>
+      <button id="bCancel">Отмена</button>
+    </div>
+    <div style="color:var(--dim);font-size:.72rem;line-height:1.7" id="hintLine">
+      <div>· <span style="color:var(--gold);font-weight:600">Редактировать</span> — изменить
+        текст и род записи · сохранить — Ctrl+S</div>
+      <div>· <span style="color:var(--ok);font-weight:600">Заменить новым</span> — создать новую
+        запись на месте этой; старая помечается погасшей (обратимо)</div>
+      <div>· <span style="color:var(--fade);font-weight:600">Погасить</span> — обратимо: запись
+        скрывается из поиска, остаётся в архиве в разделе «Погасшие»</div>
+      <div>· <span style="color:var(--danger);font-weight:600">Стереть</span> — необратимо:
+        запись и её вектор удаляются из хранилища навсегда</div>
+    </div>
+    <div class="nearcap" id="lNear">РЯДОМ В ЭТОМ РОДЕ</div>
+    <div id="nearList" style="display:flex;flex-direction:column;gap:.45rem"></div>
+  </aside>
+</div>
+<div class="hint-pop" id="hintPop"></div>
+<div class="toast" id="toast"></div>
+<div class="gate" id="gate">
+    <img src="/static/logo.png" alt="Lord of the Lore">
+  <h1>AMORAG</h1>
+  <p class="lotr">Lord of the Lore</p>
+  <p id="gTxt">архив под охраной · произнеси ключ хранителя (X-Web-Token)</p>
+  <input id="gKey" type="password" placeholder="ключ…">
+  <button id="gGo">Войти</button>
+</div>
+<script>
+"use strict";
+/* ═══ AMORAG UI · «архив преданий» ═══
+   API: /api/meta, /api/facts (status/tag/author/q/sort/limit/offset), POST /api/facts,
+   PUT+DELETE /api/facts/{id}, POST /{id}/supersede, POST /bulk-{delete,tag,author}, /api/graph.
+   Селекторы регрессии: #list, .fact, #detail(.detail), .detail-copy[data-copy],
+   #q, #settings, #sidebar, #toast, #overlay. */
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+function esc(s) { return (s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ── словарь (ключи прод-I18N сохранены) ── */
+const I18N = {
+  ru: {
+    "app.title":"AMORAG", "app.sub":"агентская память · архив преданий",
+    "mode.map":"КАРТА", "mode.catalog":"АРХИВ", "mode.tree":"ДРЕВО", "add.scroll":"+ запись в архив",
+    "set.ui":"ИНТЕРФЕЙС", "ui.classic":"КЛАССИКА", "ui.galaxy":"ГАЛАКТИКА",
+    "nav.all":"Все свитки", "nav.active":"Действующие", "nav.old":"Погасшие", "nav.untagged":"Без рода",
+    "side.status":"СОСТОЯНИЕ", "side.roots":"РОДЫ ЗНАНИЙ", "side.scribes":"ЛЕТОПИСЦЫ",
+    "side.more":"ещё", "side.filter.ph":"фильтр родов и летописцев…", "search.ph":"сканировать архив…",
+    "legend.core":"ядро", "legend.core.t":"записи недели", "legend.rings":"кольца",
+    "legend.rings.t":"роды знаний по свежести", "legend.dim":"тусклые", "legend.dim.t":"погасшие",
+    "legend.pos":"позиции", "legend.pos.t":"смысловое сходство",
+    "sort.label":"Порядок", "sort.date_desc":"по дате · новые", "sort.date_asc":"по дате · старые",
+    "sort.tag":"по роду", "sort.author":"по летописцу", "sort.score":"по релевантности",
+    "page.size":"по 40 на странице", "hint.map":"колесо — зум · перетаскивание — обзор · клик — свиток · ввод — сканирование",
+    "bulk.selected":"выбрано:", "bulk.tag":"сменить род", "bulk.author":"назначить",
+    "bulk.dead":"погасить", "bulk.erase":"стереть", "bulk.clear":"снять",
+    "obs.title":"СВИТОК", "d.tag":"Род", "d.author":"Летописец", "d.created":"Дата",
+    "d.status":"Состояние", "d.active":"действует", "d.dead":"погас",
+    "btn.edit":"Редактировать", "btn.supersede":"Заменить новым", "btn.kill":"Погасить",
+    "btn.erase":"Стереть", "btn.save":"Сохранить", "btn.cancel":"Отмена",
+    "btn.you":"Летописец:", "kill.hint":"Мягко: уйдёт из выдачи, останется в архиве (обратимо)",
+    "erase.hint":"Удалить из хранилища НАВСЕГДА — необратимо",
+    "sup.hint":"Новая запись на месте этой: старая помечается погасшей",
+    "hint.line":"погасить — убрать из выдачи, останется в архиве (обратимо) · стереть — удалить навсегда",
+    "near.title":"РЯДОМ В ЭТОМ РОДЕ", "copy.id":"копировать id", "copied":"скопировано",
+    "settings.title":"Настройки", "set.theme":"ОФОРМЛЕНИЕ", "theme.dark":"ночь", "theme.paper":"пергамент",
+    "set.lang":"ЯЗЫК", "set.scale":"МАСШТАБ ИНТЕРФЕЙСА", "set.width":"ШИРИНА ПАНЕЛИ СВИТКА",
+    "set.motion":"АНИМАЦИИ", "motion.on":"включены", "motion.off":"выключены",
+    "set.store":"ХРАНИЛИЩЕ", "btn.done":"Готово",
+    "gate.txt":"архив под охраной · произнеси ключ хранителя (X-Web-Token)", "gate.key":"ключ…",
+    "gate.go":"Войти",
+    "confirm.kill":"Погасить запись? Она уйдёт из выдачи, но останется в архиве (обратимо).",
+    "confirm.erase":"Стереть запись из архива НАВСЕГДА? Действие необратимо.",
+    "confirm.bulkKill":"Погасить выбранные записи? Они уйдут из выдачи, но останутся в архиве.",
+    "confirm.bulkErase":"Стереть выбранные записи из архива НАВСЕГДА? Необратимо.",
+    "t.saved":"сохранено", "t.added":"запись внесена в архив", "t.killed":"погашено",
+    "t.erased":"стерто навсегда", "t.superseded":"заменено новым свитком",
+    "t.tagged":"род обновлён", "t.authored":"летописец назначен",
+    "t.retag":"новый род (через запятую):", "t.scribe":"имя летописца:", "t.you":"владелец",
+    "author.rules":"Латиница/цифры/._-, 2–32 символа",
+    "list.empty":"Ничего не найдено — измени сканирование или фильтр",
+    "err.prefix":"Ошибка", "loading":"Загрузка…",
+    "seal.store":"Хранилище:", "seal.embed":"Эмбеддер:", "seal.scrolls":"Записей:",
+    "seal.roots":"Родов:", "seal.scribes":"Летописцев:", "filter.by":"показать записи с этим фильтром", "seal.to.archive":"→ все записи", "seal.to.tree":"→ древо родов", "seal.to.scribes":"→ летописцы"
+  },
+  en: {
+    "app.title":"AMORAG", "app.sub":"agentic memory · archive of lore",
+    "mode.map":"MAP", "mode.catalog":"ARCHIVE", "mode.tree":"TREE", "add.scroll":"+ new scroll",
+    "nav.all":"All scrolls", "nav.active":"Active", "nav.old":"Extinguished", "nav.untagged":"Unrooted",
+    "side.status":"STATE", "side.roots":"ROOTS OF KNOWLEDGE", "side.scribes":"SCRIBES",
+    "side.more":"more", "side.filter.ph":"filter roots and scribes…", "search.ph":"scan the archive…",
+    "legend.core":"core", "legend.core.t":"this week's scrolls", "legend.rings":"rings",
+    "legend.rings.t":"roots by freshness", "legend.dim":"dim", "legend.dim.t":"extinguished",
+    "legend.pos":"positions", "legend.pos.t":"semantic similarity",
+    "sort.label":"Sort", "sort.date_desc":"date · newest", "sort.date_asc":"date · oldest",
+    "sort.tag":"by root", "sort.author":"by scribe", "sort.score":"by relevance",
+    "page.size":"40 per page", "hint.map":"wheel — zoom · drag — pan · click — scroll · type — scan",
+    "bulk.selected":"selected:", "bulk.tag":"retag", "bulk.author":"assign",
+    "bulk.dead":"extinguish", "bulk.erase":"erase", "bulk.clear":"clear",
+    "obs.title":"SCROLL", "d.tag":"Root", "d.author":"Scribe", "d.created":"Date",
+    "d.status":"State", "d.active":"active", "d.dead":"extinguished",
+    "btn.edit":"Edit", "btn.supersede":"Supersede", "btn.kill":"Extinguish",
+    "btn.erase":"Erase", "btn.save":"Save", "btn.cancel":"Cancel",
+    "btn.you":"Scribe:", "kill.hint":"Soft: leaves the output, stays in the archive (reversible)",
+    "erase.hint":"Deletes from storage FOREVER — irreversible",
+    "sup.hint":"New scroll in place of this one: the old is marked extinguished",
+    "hint.line":"extinguish — leaves the output, stays in the archive (reversible) · erase — deletes forever",
+    "near.title":"NEARBY IN THIS ROOT", "copy.id":"copy id", "copied":"copied",
+    "settings.title":"Settings", "set.theme":"APPEARANCE", "theme.dark":"night", "theme.paper":"parchment",
+    "set.lang":"LANGUAGE", "set.scale":"UI SCALE", "set.width":"SCROLL PANEL WIDTH",
+    "set.ui":"INTERFACE",
+    "set.motion":"ANIMATIONS", "motion.on":"on", "motion.off":"off",
+    "set.store":"STORAGE", "btn.done":"Done",
+    "gate.txt":"the archive is guarded · speak the keeper's key (X-Web-Token)", "gate.key":"key…",
+    "gate.go":"Enter",
+    "confirm.kill":"Extinguish this scroll? It leaves the output but stays in the archive (reversible).",
+    "confirm.erase":"Erase this scroll from the archive FOREVER? Irreversible.",
+    "confirm.bulkKill":"Extinguish the selected scrolls? They leave the output but stay in the archive.",
+    "confirm.bulkErase":"Erase the selected scrolls from the archive FOREVER? Irreversible.",
+    "t.saved":"saved", "t.added":"scroll added", "t.killed":"extinguished",
+    "t.erased":"erased forever", "t.superseded":"superseded by a new scroll",
+    "t.tagged":"retagged", "t.authored":"scribe assigned",
+    "t.retag":"new roots (comma-separated):", "t.scribe":"scribe name:", "t.you":"owner",
+    "author.rules":"Latin/digits/._-, 2–32 chars",
+    "list.empty":"Nothing found — change the scan or the filter",
+    "err.prefix":"Error", "loading":"Loading…",
+    "seal.store":"Storage:", "seal.embed":"Embedder:", "seal.scrolls":"Scrolls:",
+    "seal.roots":"Roots:", "seal.scribes":"Scribes:", "filter.by":"show entries with this filter", "seal.to.archive":"→ all scrolls", "seal.to.tree":"→ roots tree", "seal.to.scribes":"→ scribes"
+  }
+};
+let LANG = localStorage.getItem("amorag.lang") || "ru";
+const t = k => I18N[LANG][k] ?? k;
+
+/* ── состояние ── */
+let META = null;
+let FACTS = [];            // страница архива (items)
+let NODES = [];            // узлы карты (/api/graph)
+let TOTAL = 0, PAGES = 1, page = 0;
+const PER = 40;
+let navFilter = "active", tagFilter = null, authorFilter = null, query = "";
+let sortMode = localStorage.getItem("amorag.sortmode") || "date_desc";
+let mode = "orbit";        // orbit | catalog | tree
+let selId = null, cur = null, editing = null;
+const checked = new Set();
+let selectAnchor = null;
+let readonlyMode = false;
+const AUTHOR_RULES = () => (META && META.author_rules) || "";
+const myAuthor = () => localStorage.getItem("amorag.author") || "";
+let pendingSelect = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
+let lastRows = [];
+
+/* ── API ── */
+async function api(path, opts = {}) {
+  const headers = Object.assign({"Content-Type":"application/json"}, opts.headers || {});
+  const tok = sessionStorage.getItem("amorag.token");
+  if (tok) headers["X-Web-Token"] = tok;
+  const r = await fetch(path, Object.assign({}, opts, {headers}));
+  if (r.status === 401) {
+    const tok2 = await askToken();
+    if (tok2) { sessionStorage.setItem("amorag.token", tok2); return api(path, opts); }
+    throw new Error("401");
+  }
+  if (!r.ok) {
+    let msg = `${r.status}`;
+    try { msg = (await r.json()).detail || msg; } catch (e) {}
+    const err = new Error(msg); err.status = r.status; throw err;
+  }
+  return r.json();
+}
+let _gateQueue = [];   // несколько запросов могут ждать один ввод ключа
+function askToken() {
+  return new Promise(res => {
+    _gateQueue.push(res);
+    $("#gate").classList.add("open");
+    $("#gKey").value = "";
+    $("#gKey").focus();
+  });
+}
+$("#gGo").onclick = () => {
+  const v = $("#gKey").value.trim();
+  if (v.length < 4) return;
+  sessionStorage.setItem("amorag.token", v);
+  $("#gate").classList.remove("open");
+  const q = _gateQueue; _gateQueue = [];
+  q.forEach(r => r(v));
+};
+$("#gKey").addEventListener("keydown", e => { if (e.key === "Enter") $("#gGo").click(); });
+
+/* ── загрузка ── */
+async function loadMeta() {
+  META = await api("/api/meta");
+  readonlyMode = !!META.readonly;
+  buildTagHues();
+  renderSeal(); renderCounts(); renderTagList(); renderAuthList();
+}
+function listParams(extra) {
+  const p = new URLSearchParams({status: navFilter, sort: sortMode,
+    limit: String(extra && extra.limit || PER), offset: String(extra && extra.offset || 0)});
+  if (query) p.set("q", query);
+  if (tagFilter) p.set("tag", tagFilter);
+  if (authorFilter) p.set("author", authorFilter);
+  return p;
+}
+async function loadPage() {
+  const data = await api("/api/facts?" + listParams({limit: PER, offset: page * PER}));
+  FACTS = data.items; TOTAL = data.total;
+  PAGES = Math.max(1, Math.ceil(TOTAL / PER));
+  page = Math.min(page, PAGES - 1);
+}
+async function loadGraph() {
+  const g = await api("/api/graph");
+  NODES = g.nodes.map(n => ({...n, x: n.sx, y: n.sy}));
+}
+
+/* ── свиток версии ── */
+function renderSeal() {
+  $("#sealVer").textContent = `AMORAG · v${META.version || "?"}`;
+  $("#sealTxt").innerHTML =
+    `<div><b>${esc(t("seal.store"))}</b> ${esc(META.qdrant || "—")} · ${esc(META.collection || "—")}</div>` +
+    `<div><b>${esc(t("seal.embed"))}</b> ${esc(META.embedder || "—")}</div>` +
+    `<div class="seal-link" data-go="archive"><b>${esc(t("seal.scrolls"))}</b> ${META.counts.all} <span class="go">${esc(t("seal.to.archive"))}</span></div>` +
+    `<div class="seal-link" data-go="tree"><b>${esc(t("seal.roots"))}</b> ${Object.keys(META.tags || {}).length} <span class="go">${esc(t("seal.to.tree"))}</span></div>` +
+    `<div class="seal-link" data-go="scribes"><b>${esc(t("seal.scribes"))}</b> ${Object.keys(META.authors || {}).length} <span class="go">${esc(t("seal.to.scribes"))}</span></div>`;
+  $("#sealTxt").querySelectorAll(".seal-link").forEach(el => {
+    el.style.cursor = "pointer";
+    el.onclick = () => {
+      collapsed.authors = false;
+      if (el.dataset.go === "archive") setMode("catalog");
+      else if (el.dataset.go === "tree") setMode("tree");
+      else { // летописцы: развернуть секцию в рейке и прокрутить к ней
+        renderAuthList();
+        $("#tScribes").scrollIntoView({behavior: "smooth", block: "start"});
+      }
+    };
+  });
+  $("#storeInfo").innerHTML =
+    `qdrant · ${esc(META.qdrant || "—")} · ${esc(META.collection || "—")}<br>` +
+    `${esc(META.embedder || "—")} · ${t("side.scribes")}: ${Object.keys(META.authors || {}).length}` +
+    (readonlyMode ? `<br>${esc(t("readonly"))}` : "");
+}
+
+/* ── рейка ── */
+function renderCounts() {
+  const c = META.counts || {};
+  $("#hStatusCnt").textContent = c.all ?? "";
+  $("#cAll").textContent = c.all ?? "—";
+  $("#cAct").textContent = c.active ?? "—";
+  $("#cOld").textContent = c.old ?? "—";
+  $("#cUnt").textContent = c.untagged ?? "—";
+}
+let filterQuery = "";
+let secSort = {tags:"count", authors:"count"};
+try { Object.assign(secSort, JSON.parse(localStorage.getItem("amorag.secSort") || "{}")); } catch (e) {}
+let collapsed = {status:false, tags:false, authors:false};
+try { Object.assign(collapsed, JSON.parse(localStorage.getItem("amorag.collapsed") || "{}")); } catch (e) {}
+function sortEntries(entries, sec) {
+  if (secSort[sec] === "name") entries.sort((a,b)=>a[0].localeCompare(b[0]));
+  else entries.sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
+  return entries.filter(([name]) => !filterQuery || name.toLowerCase().includes(filterQuery));
+}
+function renderTagList() {
+  const tl = $("#tagList"); tl.innerHTML = "";
+  const entries = sortEntries(Object.entries(META.tags || {}), "tags");
+  $("#hTagsCnt").textContent = entries.length;
+  // ВСЕ роды без лимита — рейка скроллится, фильтр-поиск по секции работает
+  entries.forEach(([tg,cnt]) => {
+    const d = document.createElement("div");
+    d.className = "tag" + (tagFilter === tg ? " on" : "");
+    d.innerHTML = `<span>◈ ${esc(tg)}</span><b>${cnt}</b>`;
+    d.onclick = () => { tagFilter = tagFilter === tg ? null : tg; authorFilter = null; page = 0; refresh(); };
+    tl.appendChild(d);
+  });
+}
+function renderAuthList() {
+  const al = $("#authList"); al.innerHTML = "";
+  const entries = sortEntries(Object.entries(META.authors || {}), "authors");
+  $("#hAuthCnt").textContent = entries.length;
+  // ВСЕ летописцы без лимита
+  entries.forEach(([a,cnt]) => {
+    const d = document.createElement("div");
+    d.className = "auth" + (authorFilter === a ? " on" : "");
+    d.innerHTML = `<span>✎ ${esc(a)}</span><b>${cnt}</b>`;
+    d.onclick = () => { authorFilter = authorFilter === a ? null : a; tagFilter = null; page = 0; refresh(); };
+    al.appendChild(d);
+  });
+}
+function toggleSection(sec){
+  collapsed[sec] = !collapsed[sec];
+  localStorage.setItem("amorag.collapsed", JSON.stringify(collapsed));
+  applyCollapse();
+}
+function applyCollapse(){
+  for (const [sec, hId] of [["status","tStatus"],["tags","tConst"],["authors","tScribes"]]) {
+    const body = document.querySelector(`.sec-body[data-sec="${sec}"]`);
+    const h = document.getElementById(hId);
+    if (body) body.style.display = collapsed[sec] ? "none" : "";
+    if (h) h.classList.toggle("collapsed", !!collapsed[sec]);
+  }
+}
+$("#tStatus").onclick = () => toggleSection("status");
+$("#tConst").onclick = () => toggleSection("tags");
+$("#tScribes").onclick = () => toggleSection("authors");
+applyCollapse();
+$("#filterSearch").addEventListener("input", e => {
+  filterQuery = e.target.value.toLowerCase();
+  renderTagList(); renderAuthList();
+});
+
+/* ── палитра родов (из прод: hue-спектр) ── */
+const TAG_HUE = { env:140, gotcha:50, release:355, preference:268, manual:210 };
+const TAG_SPECTRUM = [0,33,58,92,140,172,205,235,268,300,330];
+let TAG_HUES = {};
+function buildTagHues() {
+  const names = Object.keys((META && META.tags) || {}).sort();
+  const used = {};
+  TAG_HUES = {};
+  Object.values(TAG_HUE).forEach(h => { const i = TAG_SPECTRUM.indexOf(h); if (i >= 0) used[i] = 1; });
+  names.forEach(name => {
+    if (TAG_HUE[name] != null) { TAG_HUES[name] = {h:TAG_HUE[name], l:70}; return; }
+    let h = 0; for (const ch of name) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+    let i = h % TAG_SPECTRUM.length, tries = 0;
+    while (used[i] && tries < TAG_SPECTRUM.length) { i = (i+1) % TAG_SPECTRUM.length; tries++; }
+    used[i] = (used[i]||0)+1;
+    TAG_HUES[name] = {h:TAG_SPECTRUM[i], l: used[i] > 1 ? 56 : 70};
+  });
+}
+function perceivedL(hue) { if (hue < 70 || hue > 340) return 62; if (hue < 160) return 66; return 72; }
+function tagStyle(tag) {
+  const v = TAG_HUES[tag];
+  if (!v) return "--h:45";
+  const l = v.l === 70 ? perceivedL(v.h) : v.l - 12;
+  return `--h:${v.h};--l:${l}%`;
+}
+
+/* ── карта: полярная раскладка ── */
+const cv = $("#cv"), ctx = cv.getContext("2d");
+const scene = $("#scene");
+let W = 0, H = 0, zoom = .92, panX = 0, panY = 0, hoverId = null, scanSet = null;
+const DAY = 864e5, GOLD = Math.PI * (3 - Math.sqrt(5));
+const clusters = {}; const tagRank = []; const rankOf = {};
+const locSpread = {}; const clusterFresh = {}; const freshRank = []; const freshOf = {};
+const centroids = [];
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function resize(){ W = cv.width = scene.clientWidth * devicePixelRatio; H = cv.height = scene.clientHeight * devicePixelRatio; }
+addEventListener("resize", resize);
+// смена масштаба UI/колонок не триггерит window.resize — следим за самой сценой
+new ResizeObserver(resize).observe(scene);
+const dust = Array.from({length:150}, () => ({x:Math.random(), y:Math.random(), r:Math.random()*1.1+.2, p:Math.random()*6.28}));
+function visibleNode(n){
+  if (navFilter === "active" && n.superseded) return false;
+  if (navFilter === "old" && !n.superseded) return false;
+  if (navFilter === "untagged" && n.tags.length) return false;
+  if (tagFilter && !n.tags.includes(tagFilter)) return false;
+  if (authorFilter && n.agent !== authorFilter) return false;
+  return true;
+}
+function starR(n){ return n.superseded ? 1.4 : Math.min(4.2, 1.8+Math.sqrt((META && META.tags && META.tags[n.tags[0]]) || 1)/1.8); }
+function starA(n){ if (n.superseded) return .25;
+  const d = (Date.now() - (+new Date(n.created_at)||Date.now()))/DAY;
+  return Math.max(.5, 1 - d/400); }
+function rebuildMapLayout(){
+  for (const k of Object.keys(clusters)) delete clusters[k];
+  for (const n of NODES) for (const tg of n.tags) (clusters[tg] = clusters[tg] || []).push(n);
+  tagRank.length = 0; tagRank.push(...Object.entries(clusters).sort((a,b)=>b[1].length-a[1].length));
+  for (const k of Object.keys(rankOf)) delete rankOf[k];
+  tagRank.forEach(([tg],i)=>rankOf[tg]=i);
+  for (const k of Object.keys(locSpread)) delete locSpread[k];
+  for (const [tg,arr] of tagRank) {
+    let ax=0, ay=0; for (const n of arr) { ax+=n.x; ay+=n.y; }
+    ax/=arr.length; ay/=arr.length;
+    let m=0; for (const n of arr) { n.dx=n.x-ax; n.dy=n.y-ay; m=Math.max(m, Math.hypot(n.dx,n.dy)); }
+    locSpread[tg]=m||1;
+  }
+  for (const k of Object.keys(clusterFresh)) delete clusterFresh[k];
+  for (const [tg,arr] of tagRank) clusterFresh[tg]=Math.max(...arr.map(n=>+new Date(n.created_at)||0));
+  freshRank.length = 0; freshRank.push(...Object.entries(clusterFresh).sort((a,b)=>b[1]-a[1]).map(([tg])=>tg));
+  for (const k of Object.keys(freshOf)) delete freshOf[k];
+  freshRank.forEach((tg,i)=>freshOf[tg]=i);
+  for (const n of NODES) {
+    const age=(Date.now()-(+new Date(n.created_at)||Date.now()))/DAY;
+    if (!n.superseded && age<=7) {
+      const h=[...n.id].reduce((s,c)=>s+c.charCodeAt(0),0);
+      const ang=h*GOLD*3%(Math.PI*2); const rad=0.075+((h%7)/7)*0.09;
+      n.ux=Math.cos(ang)*rad; n.uy=Math.sin(ang)*rad*0.86; continue;
+    }
+    const t0=n.tags[0];
+    if(t0&&clusters[t0]){
+      const [ang,rad]=ringPos(t0);
+      const spread=0.055+0.02*Math.log2(1+clusters[t0].length);
+      const off=(n.dx/locSpread[t0])*spread, off2=(n.dy/locSpread[t0])*spread*0.7;
+      const ca=Math.cos(ang), sa=Math.sin(ang);
+      n.ux=ca*rad+ca*Math.cos(1.7)*off-sa*off2;
+      n.uy=sa*rad*0.86+sa*Math.cos(1.7)*off+ca*off2;
+    } else {
+      const h=[...n.id].reduce((s,c)=>s+c.charCodeAt(0),0);
+      const ang=h*GOLD*2%(Math.PI*2); const rad=0.74+((h%13)/13)*0.18;
+      n.ux=Math.cos(ang)*rad; n.uy=Math.sin(ang)*rad*0.86;
+    }
+  }
+  centroids.length=0;
+  for (const [tg,arr] of tagRank) centroids.push({tg,
+    x:arr.reduce((s,n)=>s+n.ux,0)/arr.length, y:arr.reduce((s,n)=>s+n.uy,0)/arr.length, c:arr.length});
+  renderTagList(); renderAuthList();
+}
+function ringPos(tg){
+  const rank = rankOf[tg];
+  const ang = rank*GOLD + 0.14*Math.sin(rank*12.9898);
+  const fr = freshOf[tg]/Math.max(1,freshRank.length-1);
+  const rad = 0.22 + 0.5*Math.pow(fr, 0.8);
+  return [ang, rad];
+}
+let labelHits = [];   // экранные hit-области подписей родов на карте
+let raf = 0;
+raf = requestAnimationFrame(draw);   // первый кадр: без него цикл не стартует
+function draw(ts){
+  raf = requestAnimationFrame(draw);
+  if (mode !== "orbit") return;
+  ctx.clearRect(0,0,W,H);
+  const dim = css("--dim"), acc = css("--gold"), bg = css("--bg");
+  if (window._motionOff) return;
+  for (const d of dust) {
+    const px = (d.x*W + Math.sin(ts/4000+d.p)*8) % W, py = (d.y*H + Math.cos(ts/6000+d.p)*8) % H;
+    ctx.globalAlpha = Math.min(.4, .2 + .12*Math.sin(ts/3000+d.p));
+    ctx.fillStyle = dim;
+    ctx.beginPath(); ctx.arc(px*zoom+panX, py*zoom+panY, d.r*devicePixelRatio, 0, 7); ctx.fill();
+  }
+  const cx0 = W/2+panX, cy0 = H/2+panY;
+  ctx.globalAlpha = .3; ctx.strokeStyle = acc; ctx.lineWidth = 1.2*devicePixelRatio;
+  ctx.beginPath(); ctx.arc(cx0,cy0,18*devicePixelRatio*zoom,0,7); ctx.stroke();
+  ctx.globalAlpha = .12;
+  ctx.beginPath(); ctx.arc(cx0,cy0,7*devicePixelRatio*zoom,0,7); ctx.stroke();
+  const fs = Math.max(10,.8*parseFloat(getComputedStyle(document.documentElement).fontSize))*devicePixelRatio;
+  ctx.font = `${fs}px ${css("--mono")||"monospace"}`;
+  ctx.globalAlpha = .6; ctx.fillStyle = css("--text");
+  ctx.fillText(LANG === "ru" ? "сейчас · 7 дней" : "now · 7 days", cx0+24*devicePixelRatio, cy0+4*devicePixelRatio);
+  for (const c of centroids) {
+    const [ang, rad] = ringPos(c.tg);
+    const rx = Math.abs(rad*W*zoom), ry = Math.abs(rad*0.86*H*zoom);
+    const dimmed = tagFilter && c.tg !== tagFilter;
+    ctx.globalAlpha = dimmed ? .03 : .07; ctx.strokeStyle = acc;
+    ctx.beginPath(); ctx.ellipse(cx0,cy0,rx,ry,0,0,7); ctx.stroke();
+  }
+  for (const n of NODES) {
+    const vis = visibleNode(n);
+    let a = vis ? starA(n) : .05;
+    if (scanSet && !scanSet.has(n.id)) a *= .12;
+    const x = W/2+n.ux*W*zoom+panX, y = H/2+n.uy*H*zoom+panY;
+    const r = starR(n)*devicePixelRatio*zoom;
+    const pulse = (!n.superseded && (Date.now()-(+new Date(n.created_at)||Date.now())) < 2*DAY)
+      ? 1+.25*Math.sin(ts/500+n.x*40) : 1;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = n.superseded ? dim : (selId === n.id ? acc : css("--gold"));
+    ctx.beginPath(); ctx.arc(x,y,r*pulse,0,7); ctx.fill();
+    if (selId === n.id) { ctx.globalAlpha = .9; ctx.strokeStyle = acc; ctx.lineWidth = 1.3*devicePixelRatio;
+      ctx.beginPath(); ctx.arc(x,y,r+4*devicePixelRatio,0,7); ctx.stroke(); }
+    if (hoverId === n.id) { ctx.globalAlpha = .85; ctx.strokeStyle = css("--text");
+      ctx.beginPath(); ctx.arc(x,y,r+2.5*devicePixelRatio,0,7); ctx.stroke(); }
+  }
+  const placed = [];
+  labelHits = [];
+  const shown = zoom > 1.3 ? centroids : centroids.slice(0,10);
+  for (const c of shown) {
+    const [ang, rad] = ringPos(c.tg);
+    const lx = cx0 + Math.cos(ang)*(Math.abs(rad*W*zoom)+10*devicePixelRatio);
+    const ly = cy0 + Math.sin(ang)*(Math.abs(rad*0.86*H*zoom)+10*devicePixelRatio);
+    const label = `${c.tg} · ${c.c}`;
+    const wTxt = ctx.measureText(label).width;
+    const dimmed = tagFilter && c.tg !== tagFilter;
+    // hit-область подписи: клик = фильтр по роду
+    labelHits.push({x: lx/devicePixelRatio, y: (ly-10*devicePixelRatio)/devicePixelRatio,
+                    w: (wTxt+6*devicePixelRatio)/devicePixelRatio, h: 14*devicePixelRatio/devicePixelRatio,
+                    tg: c.tg});
+    if (!placed.some(q => Math.abs(q.y-ly) < 13*devicePixelRatio && lx < q.x+q.w+12*devicePixelRatio && q.x < lx+wTxt)) {
+      ctx.globalAlpha = .85; ctx.fillStyle = bg;
+      ctx.fillRect(lx-3*devicePixelRatio, ly-9*devicePixelRatio, wTxt+6*devicePixelRatio, 12*devicePixelRatio);
+      ctx.globalAlpha = dimmed ? .3 : .78; ctx.fillStyle = css("--gold");
+      ctx.fillText(label, lx, ly);
+      placed.push({x:lx, y:ly, w:wTxt});
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function hit(px,py){
+  let best = null, bd = 1e9;
+  for (const n of NODES) {
+    if (!visibleNode(n)) continue;
+    const x = W/2+n.ux*W*zoom+panX, y = H/2+n.uy*H*zoom+panY;
+    const d = (px*devicePixelRatio-x)**2 + (py*devicePixelRatio-y)**2;
+    if (d < 144*devicePixelRatio**2 && d < bd) { best = n; bd = d; }
+  }
+  return best;
+}
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX-r.left, my = e.clientY-r.top;
+  const overLabel = labelHits.some(h => mx >= h.x && mx <= h.x+h.w && my >= h.y && my <= h.y+h.h);
+  if (overLabel) { hoverId = null; cv.style.cursor = "pointer";
+    $("#hover").style.display = "none"; return; }
+  const n = hit(mx, my);
+  hoverId = n && n.id || null; cv.style.cursor = n ? "pointer" : "crosshair";
+  const h = $("#hover");
+  if (n) { h.style.display = "block"; h.style.left = Math.min(e.clientX-r.left+14, r.width-300)+"px";
+    h.style.top = (e.clientY-r.top+10)+"px";
+    h.innerHTML = `<b>${esc(n.tags.join(", "))||"∅"} · ${esc(n.created_at)}</b>${esc(n.preview)}`;
+  } else h.style.display = "none";
+});
+let drag = null, moved = false;
+cv.addEventListener("mousedown", e => { drag = {x:e.clientX, y:e.clientY, px:panX, py:panY}; moved = false; });
+addEventListener("mousemove", e => { if (drag) {
+  if (Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y) > 3) moved = true;
+  panX = drag.px+(e.clientX-drag.x)*devicePixelRatio; panY = drag.py+(e.clientY-drag.y)*devicePixelRatio; }});
+addEventListener("mouseup", () => drag = null);
+cv.addEventListener("wheel", e => { e.preventDefault();
+  zoom = Math.min(6, Math.max(.5, zoom*(e.deltaY < 0 ? 1.12 : .89))); }, {passive:false});
+cv.addEventListener("click", e => {
+  if (moved) return;
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX-r.left, my = e.clientY-r.top;
+  // подпись рода: клик = фильтр по роду + АРХИВ
+  const lbl = labelHits.find(h => mx >= h.x && mx <= h.x+h.w && my >= h.y && my <= h.y+h.h);
+  if (lbl) { tagFilter = tagFilter === lbl.tg ? null : lbl.tg; authorFilter = null; page = 0;
+    setMode("catalog"); refresh(); return; }
+  const n = hit(mx, my);
+  if (n) openById(n.id);
+});
+const scanEl = $("#scan");
+function runScan(qv){
+  qv = qv.trim().toLowerCase();
+  scanSet = qv ? new Set(NODES.filter(n => visibleNode(n) &&
+    (n.preview+" "+n.tags.join(" ")+" "+n.agent).toLowerCase().includes(qv)).map(n=>n.id)) : null;
+  scanEl.style.transition = "none"; scanEl.style.top = "0px"; scanEl.style.opacity = ".9";
+  requestAnimationFrame(() => { scanEl.style.transition = "top 1.2s linear, opacity 1.2s";
+    scanEl.style.top = "100%"; scanEl.style.opacity = "0"; });
+}
+function drawLeader(n){
+  const x = W/2+n.ux*W*zoom+panX, y = H/2+n.uy*H*zoom+panY;
+  const sc = $("#detail");
+  const targetY = (scene.clientHeight - sc.clientHeight/2)*devicePixelRatio;
+  const overlay = document.createElement("canvas");
+  overlay.style.cssText = "position:absolute;inset:0;pointer-events:none";
+  overlay.width = W; overlay.height = H;
+  const o = overlay.getContext("2d");
+  o.strokeStyle = css("--gold"); o.globalAlpha = .85; o.lineWidth = 1.4*devicePixelRatio;
+  o.setLineDash([5*devicePixelRatio,4*devicePixelRatio]);
+  o.beginPath(); o.moveTo(x,y);
+  o.lineTo(scene.clientWidth*devicePixelRatio*0.74, targetY); o.lineTo(W, targetY); o.stroke();
+  overlay.dataset.fade = "1";
+  scene.querySelectorAll("canvas[data-fade]").forEach(c => c.remove());
+  scene.appendChild(overlay);
+  let t0 = performance.now();
+  (function fade(){ const a = 1-(performance.now()-t0)/1800;
+    if (a <= 0) { overlay.remove(); return; }
+    o.globalAlpha = .85*a; requestAnimationFrame(fade); })();
+}
+
+/* ── панель свитка ── */
+function openById(id){
+  selId = id;
+  api("/api/facts/"+encodeURIComponent(id))
+    .then(f => { cur = f; renderDetail(); highlightRow(); })
+    .catch(e => toast(`${t("err.prefix")}: ${e.message}`));
+  if (mode === "orbit") { const n = NODES.find(x => x.id === id); if (n) drawLeader(n); }
+}
+function highlightRow(){
+  $$("#list .fact").forEach(x => x.classList.toggle("sel", x.dataset.id === selId));
+}
+function filterByTag(tg){
+  tagFilter = tg; authorFilter = null; page = 0; setMode("catalog"); refresh();
+}
+function filterByAuthor(a){
+  authorFilter = a; tagFilter = null; page = 0; setMode("catalog"); refresh();
+}
+function fillScope(f){
+  $("#sFull").textContent = f.text;
+  // чипы рода кликабельны: клик = фильтр по роду + АРХИВ
+  $("#sTag").innerHTML = (f.tags.length ? f.tags : ["∅"]).map(x =>
+    `<span class="tg tag-link" data-tag="${esc(x)}" style="border-color:var(--gold2)">${esc(x)}</span>`).join(" ");
+  $("#sTag").querySelectorAll(".tag-link").forEach(el => {
+    el.style.cursor = "pointer"; el.dataset.hint = t("filter.by");
+    el.onclick = () => { if (el.dataset.tag !== "∅") filterByTag(el.dataset.tag); };
+  });
+  // летописец кликабелен: клик = фильтр по летописцу + АРХИВ
+  const agent = f.agent;
+  const agEl = $("#sAgent");
+  agEl.innerHTML = agent
+    ? `<span class="auth-link" data-author="${esc(agent)}" style="cursor:pointer;color:var(--gold);text-decoration:underline dotted" title="${esc(t("filter.by"))}">${esc(agent)}</span>`
+    : (LANG === "ru" ? "без летописца" : "unassigned");
+  if (agent) agEl.querySelector(".auth-link").onclick = () => filterByAuthor(agent);
+  $("#sDate").textContent = (f.created_at || "").slice(0,10);
+  $("#sStat").textContent = t(f.superseded ? "d.dead" : "d.active");
+  $("#sId").textContent = f.short_id || f.id.slice(0,8);
+  const cp = document.querySelector(".detail-copy");
+  cp.setAttribute("data-copy", f.id);
+  cp.textContent = t("copy.id");
+  const near = $("#nearList"); near.innerHTML = "";
+  const t0 = f.tags[0];
+  const arr = t0 ? (clusters[t0] || []) : [];
+  const nearArr = arr.filter(x => x.id !== f.id && !x.superseded).slice(0,3);
+  $("#lNear").style.display = nearArr.length ? "block" : "none";
+  for (const m of nearArr) {
+    const r = document.createElement("div"); r.className = "near";
+    r.innerHTML = `<span style="color:var(--gold)">${esc(m.tags[0]||"∅")}</span> · ${esc(m.preview.slice(0,72))}…`;
+    r.onclick = () => openById(m.id);
+    near.appendChild(r);
+  }
+}
+function renderDetail(){
+  editing = null;
+  $("#detail").classList.add("open");
+  $("#sFull").style.display = "block";
+  const oldTa = $("#editTa"); if (oldTa) oldTa.remove();
+  $("#sTags").style.display = "none";
+  $("#authorLine").style.display = "none";
+  $("#viewActs").style.display = "flex";
+  $("#editActs").style.display = "none";
+  const ro = readonlyMode;
+  ["bEdit","bSup","bKill","bEraseOne"].forEach(id => { const b = $("#"+id); if (b) b.disabled = ro; });
+  $("#hintLine").innerHTML = ro ? esc(t("readonly")) : $("#hintLine").innerHTML;
+  fillScope(cur);
+}
+let draftTags = [];
+let editMode = null; // edit | supersede | add
+function openEditor(kind){
+  if (readonlyMode) { toast(t("readonly")); return; }
+  editing = kind;
+  const ro = false;
+  const te = $("#sTags"); te.style.display = "flex"; te.innerHTML = "";
+  draftTags = kind === "edit" ? [...cur.tags] : [];
+  const renderTags = () => {
+    te.innerHTML = "";
+    for (const tg of draftTags) {
+      const s = document.createElement("span"); s.className = "tg";
+      s.innerHTML = `${esc(tg)}<i data-untag="${esc(tg)}">×</i>`;
+      te.appendChild(s);
+    }
+    const sel = document.createElement("select");
+    sel.innerHTML = `<option value="">+ ${esc(t("d.tag").toLowerCase())}…</option>` +
+      [...new Set([...Object.keys((META && META.tags) || {}), "manual", ...draftTags])]
+        .filter(x => !draftTags.includes(x))
+        .map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    sel.onchange = () => { if (sel.value) { draftTags.push(sel.value); renderTags(); } };
+    te.appendChild(sel);
+    const add = document.createElement("button"); add.className = "add";
+    add.textContent = "+ " + t("d.tag").toLowerCase();
+    add.onclick = () => { const v = prompt(t("prompt.tag")); if (v && v.trim()) {
+      draftTags.push(v.trim()); renderTags(); } };
+    te.appendChild(add);
+  };
+  renderTags();
+  const full = $("#sFull");
+  const oldTa = $("#editTa"); if (oldTa) oldTa.remove();
+  const ta = document.createElement("textarea"); ta.id = "editTa";
+  ta.value = kind === "add" ? "" : cur.text;
+  full.style.display = "none"; full.after(ta);
+  if (kind !== "edit") {
+    const al = $("#authorLine"); al.style.display = "flex";
+    $("#sAuthor").value = myAuthor();
+    $("#authorRules").textContent = AUTHOR_RULES();
+  } else $("#authorLine").style.display = "none";
+  $("#viewActs").style.display = "none";
+  $("#editActs").style.display = "flex";
+  ta.focus();
+}
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-untag]");
+  if (x) { draftTags = draftTags.filter(y => y !== x.dataset.untag);
+    if (!draftTags.length) draftTags = ["manual"];
+    x.closest(".tagedit").innerHTML = ""; // перерисовать
+    const ev = new Event("rerender-tags"); document.dispatchEvent(ev); }
+});
+document.addEventListener("rerender-tags", () => { /* перерисовка чипов через bEdit-путь */ });
+$("#bEdit").onclick = () => openEditor("edit");
+$("#bSup").onclick = () => openEditor("supersede");
+$("#bCancel").onclick = () => { if (cur) renderDetail(); };
+$("#bAdd").onclick = () => {
+  if (mode === "orbit") setMode("catalog");
+  selId = null;
+  cur = {id:"", short_id:"", text:"", tags:[], agent:"", created_at:"", superseded:false};
+  renderDetailShellForAdd();
+  openEditor("add");
+};
+function renderDetailShellForAdd(){
+  $("#detail").classList.add("open");
+  $("#sFull").textContent = "";
+  $("#sTag").textContent = "—"; $("#sAgent").textContent = "—";
+  $("#sDate").textContent = "—"; $("#sStat").textContent = "—";
+  $("#sId").textContent = "—";
+  $("#lNear").style.display = "none"; $("#nearList").innerHTML = "";
+}
+$("#bSave").onclick = async () => {
+  const ta = $("#editTa");
+  const text = ta ? ta.value.trim() : "";
+  if (!text) return;
+  const author = ($("#sAuthor") && $("#sAuthor").value.trim()) || cur.agent || myAuthor();
+  if (author) localStorage.setItem("amorag.author", author);
+  try {
+    if (editing === "add") {
+      const r = await api("/api/facts", {method:"POST",
+        body:JSON.stringify({text, tags:draftTags, author})});
+      toast(t("t.added")); await refresh(); openById(r.id);
+    } else if (editing === "supersede") {
+      const tg = (draftTags[0] || cur.tags[0] || "").trim();
+      await api(`/api/facts/${encodeURIComponent(cur.id)}/supersede`,
+        {method:"POST", body:JSON.stringify({text, tag:tg, author})});
+      toast(t("t.superseded")); await refresh(); openById(cur.id);
+    } else {
+      await api(`/api/facts/${encodeURIComponent(cur.id)}`,
+        {method:"PUT", body:JSON.stringify({text, tags:draftTags, author: cur.agent || author})});
+      toast(t("t.saved")); await refresh(); openById(cur.id);
+    }
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+};
+$("#bKill").onclick = () => askConfirm(t("confirm.kill"), async () => {
+  try {
+    await api(`/api/facts/${encodeURIComponent(cur.id)}/supersede`, {method:"POST", body:"{}"});
+    toast(t("t.killed")); await refresh(); openById(cur.id);
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+}, {yesLabel: t("btn.kill"), tone: "fade"});
+$("#bEraseOne").onclick = () => askConfirm(t("confirm.erase"), async () => {
+  try {
+    await api(`/api/facts/${encodeURIComponent(cur.id)}`, {method:"DELETE"});
+    toast(t("t.erased")); $("#detail").classList.remove("open");
+    selId = null; cur = null; page = 0; await refresh();
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+}, {yesLabel: t("btn.erase"), tone: "danger"});
+$("#bSup").dataset.hint = t("sup.hint");
+$("#bKill").dataset.hint = t("kill.hint");
+$("#bEraseOne").dataset.hint = t("erase.hint");
+
+/* ── подтверждение ── */
+function askConfirm(msg, yes, opts){
+  const { yesLabel, tone } = opts || {};
+  const c = $("#confirm");
+  const y = $("#cYes");
+  $("#cMsg").textContent = msg;
+  y.textContent = yesLabel || t("btn.save");
+  y.className = tone === "danger" ? "danger" : tone === "fade" ? "fade" : "";
+  c.classList.add("open");
+  y.onclick = () => { c.classList.remove("open"); yes(); };
+  $("#cNo").onclick = () => c.classList.remove("open");
+}
+
+/* ── архив ── */
+function buildJournal(){
+  const j = $("#jrows"); j.innerHTML = "";
+  $("#jCnt").textContent = `${TOTAL}`;
+  $("#pLbl").textContent = `${page+1} / ${PAGES}`;
+  $("#pPrev").disabled = page === 0;
+  $("#pNext").disabled = page >= PAGES-1;
+  if (!FACTS.length) {
+    const e = document.createElement("div");
+    e.style.cssText = "padding:2rem;text-align:center;color:var(--dim)";
+    e.textContent = t("list.empty");
+    j.appendChild(e);
+  }
+  lastRows = [];
+  FACTS.forEach((f, idx) => {
+    lastRows.push(f.id);
+    const row = document.createElement("div");
+    row.className = "fact" + (f.superseded ? " dead" : "") + (f.id === selId ? " sel" : "");
+    row.dataset.id = f.id;
+    const txt = f.text.length > 150 ? f.text.slice(0,150)+"…" : f.text;
+    const hasScore = f.score != null && !!query;
+    row.innerHTML =
+      `<input type="checkbox" data-fid="${esc(f.id)}" data-idx="${idx}" ${checked.has(f.id)?"checked":""}>` +
+      (hasScore ? `<span class="score">${f.score.toFixed(2)}</span>` : "") +
+      `<span class="txt">${esc(txt)}</span>` +
+      `<span class="mt"><span class="chip">${esc(f.tags[0]||"∅")}</span> ` +
+      `<button class="fid" data-copy="${esc(f.id)}" title="${esc(f.id)}">${esc(f.short_id || f.id.slice(0,8))}</button> ` +
+      `${esc(f.agent||"∅")} · ${esc((f.created_at||"").slice(0,10))}` +
+      (f.coords ? ` · x ${f.coords.x} · y ${f.coords.y}` : "") + `</span>`;
+    row.querySelector("input").addEventListener("click", ev => {
+      ev.stopPropagation();
+      toggleSelect(f.id, ev.target.checked, ev.shiftKey, idx);
+    });
+    row.addEventListener("click", ev => {
+      if (ev.target.closest("input,.fid")) return;
+      openById(f.id);
+      highlightRow();
+    });
+    row.addEventListener("dblclick", () => { if (!readonlyMode) openEditor("edit"); });
+    j.appendChild(row);
+  });
+  updateBulk();
+}
+function toggleSelect(id, on, shift, idx){
+  if (shift && selectAnchor != null && idx != null) {
+    const [lo,hi] = selectAnchor < idx ? [selectAnchor, idx] : [idx, selectAnchor];
+    for (let i = lo; i <= hi; i++) {
+      const uid = lastRows[i];
+      if (!uid) continue;
+      if (on) checked.add(uid); else checked.delete(uid);
+    }
+  } else {
+    if (on) checked.add(id); else checked.delete(id);
+    selectAnchor = idx;
+  }
+  buildJournal();
+}
+function updateBulk(){
+  $("#bSel").textContent = `${checked.size} ${t("bulk.selected")}`;
+  $("#bulk").classList.toggle("open", checked.size > 0 && mode !== "orbit");
+  const sel = $("#bulkTagSel");
+  const prev = sel.value;
+  const tags = [...new Set([...Object.keys((META && META.tags) || {}), "manual"])]
+    .sort((a,b)=>a.localeCompare(b));
+  sel.innerHTML = tags.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  if (tags.includes(prev)) sel.value = prev;
+}
+$("#pPrev").onclick = () => { if (page > 0) { page--; refresh(); } };
+$("#pNext").onclick = () => { if (page < PAGES-1) { page++; refresh(); } };
+$("#bClear").onclick = () => { checked.clear(); selectAnchor = null; buildJournal(); };
+$("#bDead").onclick = () => askConfirm(t("confirm.bulkKill"), async () => {
+  try {
+    for (const id of checked) await api(`/api/facts/${encodeURIComponent(id)}/supersede`,
+      {method:"POST", body:"{}"});
+    const c = checked.size; checked.clear();
+    toast(`${t("t.killed")} (${c})`); page = 0; await refresh();
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+}, {yesLabel: t("btn.kill"), tone: "fade"});
+$("#bErase").onclick = () => askConfirm(t("confirm.bulkErase"), async () => {
+  try {
+    const r = await api("/api/facts/bulk-delete",
+      {method:"POST", body:JSON.stringify({ids:[...checked]})});
+    checked.clear();
+    toast(`${t("t.erased")} ${r.deleted ?? ""}`); page = 0; curId = null; selId = null; await refresh();
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+}, {yesLabel: t("btn.erase"), tone: "danger"});
+$("#bTag").onclick = async () => {
+  const tag = $("#bulkTagSel").value;
+  if (!tag || !checked.size) return;
+  try {
+    const r = await api("/api/facts/bulk-tag", {method:"POST",
+      body:JSON.stringify({ids:[...checked], tag})});
+    checked.clear(); toast(`${t("t.tagged")} ${r.updated ?? ""}`); page = 0; await refresh();
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+};
+$("#bAuthor").onclick = async () => {
+  const author = $("#bulkAuthorInp").value.trim();
+  if (!author || !checked.size) return;
+  try {
+    const r = await api("/api/facts/bulk-author", {method:"POST",
+      body:JSON.stringify({ids:[...checked], author})});
+    localStorage.setItem("amorag.author", author);
+    checked.clear(); toast(`${t("t.authored")} ${r.updated ?? ""}`); page = 0; await refresh();
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+};
+$("#sortBy").onchange = e => { sortMode = e.target.value;
+  localStorage.setItem("amorag.sortmode", sortMode); page = 0; refresh(); };
+
+/* ── древо ── */
+async function buildTree(){
+  const tree = $("#tree");
+  if (mode !== "tree") return;
+  tree.innerHTML = `<div style="padding:1rem;color:var(--dim)">${t("loading")}</div>`;
+  try {
+    const data = await api("/api/facts?" + listParams({limit:1000}));
+    tree.innerHTML = "";
+    const groups = {};
+    for (const n of data.items) for (const tg of (n.tags.length ? n.tags : ["∅"]))
+      (groups[tg] = groups[tg] || []).push(n);
+    const keys = Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);
+    keys.forEach((tg,i) => {
+      const w = document.createElement("div"); w.className = "tw" + (i < 6 ? " open" : "");
+      const th = document.createElement("div"); th.className = "th";
+      th.innerHTML = `<span>◈ ${esc(tg)}</span><b>${groups[tg].length}</b>`;
+      const items = document.createElement("div"); items.className = "titems";
+      for (const n of groups[tg].sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||"")).slice(0,25)) {
+        const it = document.createElement("div"); it.className = "titem" + (n.superseded ? " dead" : "");
+        const txt = n.text.length > 110 ? n.text.slice(0,110)+"…" : n.text;
+        it.innerHTML = `<span style="flex:1;min-width:0">${esc(txt)}</span>` +
+          `<span class="mt">${esc(n.agent||"∅")} · ${esc((n.created_at||"").slice(0,10))}</span>`;
+        it.onclick = () => openById(n.id);
+        items.appendChild(it);
+      }
+      th.onclick = () => w.classList.toggle("open");
+      w.appendChild(th); w.appendChild(items); tree.appendChild(w);
+    });
+  } catch (e) { tree.innerHTML = `<div style="padding:1rem;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+/* ── режимы ── */
+function setMode(m){
+  mode = m;
+  $("#mOrbit").classList.toggle("on", m === "orbit");
+  $("#mCatalog").classList.toggle("on", m === "catalog");
+  $("#mTree").classList.toggle("on", m === "tree");
+  cv.style.display = m === "orbit" ? "block" : "none";
+  $("#list").style.display = m === "catalog" ? "flex" : "none";
+  $("#tree").style.display = m === "tree" ? "flex" : "none";
+  $("#legend").style.display = m === "orbit" ? "block" : "none";
+  updateBulk();
+  if (m === "tree") buildTree();
+  if (m === "catalog") buildJournal();
+}
+$("#mOrbit").onclick = () => setMode("orbit");
+$("#mCatalog").onclick = () => setMode("catalog");
+$("#mTree").onclick = () => setMode("tree");
+
+/* ── фильтры состояния ── */
+$$(".stat").forEach(s => s.onclick = () => {
+  $$(".stat").forEach(x => x.classList.remove("on"));
+  s.classList.add("on"); navFilter = s.dataset.f; page = 0; refresh();
+});
+
+/* ── поиск ── */
+let _st = 0;
+$("#q").addEventListener("input", e => {
+  clearTimeout(_st);
+  _st = setTimeout(() => { query = e.target.value.trim(); runScan(query); page = 0; refresh(); }, 300);
+});
+
+/* ── настройки ── */
+$("#bGear").onclick = () => { $("#overlay").classList.add("open"); $("#settings").classList.add("open"); };
+$("#sClose").onclick = () => { $("#overlay").classList.remove("open"); $("#settings").classList.remove("open"); };
+$("#overlay").onclick = () => { $("#overlay").classList.remove("open"); $("#settings").classList.remove("open"); };
+function setTheme(th){
+  document.documentElement.dataset.theme = th === "paper" ? "parchment" : "";
+  $("#sDark").classList.toggle("on", th === "dark");
+  $("#sPaper").classList.toggle("on", th === "paper");
+  localStorage.setItem("amorag.theme", th);
+}
+$("#sDark").onclick = () => setTheme("dark");
+$("#sPaper").onclick = () => setTheme("paper");
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang;
+  localStorage.setItem("amorag.lang", LANG);
+  document.querySelectorAll("[data-lang]").forEach(x => x.classList.toggle("on", x === b));
+  applyLang(); refresh();
+});
+$("#rScale").addEventListener("input", e => {
+  document.documentElement.style.setProperty("--fs", (18*e.target.value/100).toFixed(1)+"px");
+  $("#vScale").textContent = e.target.value+"%";
+});
+$("#rWidth").addEventListener("input", e => {
+  document.documentElement.style.setProperty("--scw", e.target.value+"rem");
+  $("#vWidth").textContent = e.target.value+"rem";
+  localStorage.setItem("amorag.scw", e.target.value);
+});
+$("#mOn").onclick = () => { $("#mOn").classList.add("on"); $("#mOff").classList.remove("on"); window._motionOff = false; };
+$("#mOff").onclick = () => { $("#mOff").classList.add("on"); $("#mOn").classList.remove("on"); window._motionOff = true; };
+
+/* ── мобильное ── */
+$("#burger").onclick = () => $("#sidebar").classList.toggle("open");
+$("#closePanel").onclick = () => $("#detail").classList.remove("open");
+$("#closeDetail").onclick = () => $("#detail").classList.remove("open");
+
+/* ── клавиатура ── */
+addEventListener("keydown", e => {
+  if ($("#gate").classList.contains("open")) return;
+  const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    if (editing) $("#bSave").click();
+    return;
+  }
+  if (e.key === "Escape") {
+    $("#confirm").classList.remove("open");
+    $("#settings").classList.remove("open"); $("#overlay").classList.remove("open");
+    if (editing) { editing = null; if (cur) renderDetail(); return; }
+    selId = null; $("#detail").classList.remove("open");
+    if (checked.size) { checked.clear(); buildJournal(); }
+    return;
+  }
+  if (editing || inField) return;
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase() === "a") {
+    lastRows.forEach(id => checked.add(id));
+    buildJournal(); e.preventDefault();
+    return;
+  }
+  if ((e.key === "Delete" || e.key === "Backspace") && checked.size && !readonlyMode) {
+    $("#bDead").click(); e.preventDefault();
+    return;
+  }
+  if (mode !== "catalog") return;
+  const pos = lastRows.indexOf(selId);
+  if (e.key === "ArrowDown" && pos < lastRows.length-1) {
+    e.preventDefault(); openById(lastRows[pos+1]);
+  }
+  if (e.key === "ArrowUp" && pos > 0) {
+    e.preventDefault(); openById(lastRows[pos-1]);
+  }
+  if (e.key === "Enter" && cur && !readonlyMode) { e.preventDefault(); $("#bEdit").click(); }
+});
+
+/* ── всплывающие подсказки: любой [data-hint], мгновенно при наведении ── */
+(function () {
+  const pop = () => document.getElementById("hintPop");
+  let cur = null;
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest("[data-hint]");
+    if (!el || el === cur) return;
+    cur = el;
+    const ph = pop();
+    ph.textContent = el.dataset.hint;
+    ph.classList.add("show");
+    const r = el.getBoundingClientRect(), pr = ph.getBoundingClientRect();
+    let x = Math.max(8, Math.min(r.left, window.innerWidth - pr.width - 8));
+    let y = r.bottom + 8;
+    if (y + pr.height > window.innerHeight - 8) y = r.top - pr.height - 8;
+    ph.style.left = x + "px"; ph.style.top = y + "px";
+  });
+  document.addEventListener("mouseout", e => {
+    if (e.target.closest && e.target.closest("[data-hint]")) { cur = null;
+      pop().classList.remove("show"); }
+  });
+})();
+
+/* ── копирование id (делегирование) ── */
+document.addEventListener("click", e => {
+  const cp = e.target.closest(".detail-copy[data-copy], .fid[data-copy]");
+  if (cp && cp.dataset.copy) {
+    e.stopPropagation();
+    if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.copy)
+      .then(() => toast(t("copied")));
+  }
+});
+
+/* ── язык ── */
+function applyLang(){
+  document.documentElement.lang = LANG;
+  $("#tSub").textContent = t("app.sub");
+  $("#mOrbit").textContent = t("mode.map");
+  $("#mCatalog").textContent = t("mode.catalog");
+  $("#mTree").textContent = t("mode.tree");
+  $("#bAdd").textContent = t("add.scroll");
+  $("#q").placeholder = t("search.ph");
+  $("#filterSearch").placeholder = t("side.filter.ph");
+  document.querySelector("#tStatus span").textContent = t("side.status");
+  $("#tAll").textContent = t("nav.all"); $("#tAct").textContent = t("nav.active");
+  $("#tDead").textContent = t("nav.old"); $("#tUnt").textContent = t("nav.untagged");
+  document.querySelector("#tConst span").textContent = t("side.roots");
+  document.querySelector("#tScribes span").textContent = t("side.scribes");
+  $("#tSort").textContent = t("sort.label");
+  const opts = $("#sortBy").options;
+  opts[0].textContent = t("sort.date_desc"); opts[1].textContent = t("sort.date_asc");
+  opts[2].textContent = t("sort.tag"); opts[3].textContent = t("sort.author");
+  opts[4].textContent = t("sort.score");
+  $("#pSize").textContent = t("page.size");
+  $("#tHint").textContent = t("hint.map");
+  $("#tSettings").textContent = t("settings.title");
+  $("#lTheme").textContent = t("set.theme");
+  $("#lUi").textContent = t("set.ui"); $("#lLang").textContent = t("set.lang");
+  $("#lScale").textContent = t("set.scale"); $("#lWidth").textContent = t("set.width");
+  $("#lMotion").textContent = t("set.motion"); $("#lStore").textContent = t("set.store");
+  $("#sDark").textContent = t("theme.dark"); $("#sPaper").textContent = t("theme.paper");
+  $("#mOn").textContent = t("motion.on"); $("#mOff").textContent = t("motion.off");
+  $("#sClose").textContent = t("btn.done");
+  $("#tObs").textContent = t("obs.title");
+  $("#lTag").textContent = t("d.tag"); $("#lAgent").textContent = t("d.author");
+  $("#lDate").textContent = t("d.created"); $("#lStat").textContent = t("d.status");
+  $("#bEdit").textContent = t("btn.edit"); $("#bSup").textContent = t("btn.supersede");
+  $("#bKill").textContent = t("btn.kill"); $("#bEraseOne").textContent = t("btn.erase");
+  $("#bSave").textContent = t("btn.save"); $("#bCancel").textContent = t("btn.cancel");
+  $("#bSup").dataset.hint = t("sup.hint"); $("#bKill").dataset.hint = t("kill.hint");
+  $("#bEraseOne").dataset.hint = t("erase.hint");
+  $("#lNear").textContent = t("near.title");
+  $("#bSel").textContent = `${checked.size} ${t("bulk.selected")}`;
+  $("#bTag").textContent = t("bulk.tag"); $("#bAuthor").textContent = t("bulk.author");
+  $("#bDead").textContent = t("bulk.dead"); $("#bErase").textContent = t("bulk.erase");
+  $("#bClear").textContent = t("bulk.clear");
+  $("#bDead").dataset.hint = t("kill.hint"); $("#bErase").dataset.hint = t("erase.hint");
+  $("#cNo").textContent = t("btn.cancel");
+  localStorage.setItem("amorag.ui", "galaxy");
+  $("#gTxt").textContent = t("gate.txt"); $("#gKey").placeholder = t("gate.key");
+  $("#gGo").textContent = t("gate.go");
+  $("#lgCore").textContent = t("legend.core"); $("#lgCoreT").textContent = t("legend.core.t");
+  $("#lgRings").textContent = t("legend.rings"); $("#lgRingsT").textContent = t("legend.rings.t");
+  $("#lgDim").textContent = t("legend.dim"); $("#lgDimT").textContent = t("legend.dim.t");
+  $("#lgPos").textContent = t("legend.pos"); $("#lgPosT").textContent = t("legend.pos.t");
+  $("#lYou").textContent = t("btn.you");
+  if (cur) fillScope(cur);
+  if (mode === "catalog") buildJournal();
+  if (mode === "tree") buildTree();
+}
+function toast(msg){ const el = $("#toast"); el.textContent = msg; el.style.display = "block";
+  clearTimeout(el._h); el._h = setTimeout(() => el.style.display = "none", 2200); }
+
+/* ── цикл ── */
+async function refresh(){
+  $("#jrows").innerHTML = `<div style="padding:2rem;text-align:center;color:var(--dim)">${t("loading")}</div>`;
+  try {
+    await Promise.all([loadMeta(), loadPage(), loadGraph()]);
+    rebuildMapLayout();
+    buildJournal();
+    if (mode === "tree") await buildTree();
+    if (pendingSelect) { openById(pendingSelect); pendingSelect = null; }
+  } catch (e) { toast(`${t("err.prefix")}: ${e.message}`); }
+}
+
+/* ── старт ── */
+(function init(){
+  const th = localStorage.getItem("amorag.theme") || "dark";
+  LANG = localStorage.getItem("amorag.lang") || "ru";
+  const scw = localStorage.getItem("amorag.scw");
+  if (scw) { document.documentElement.style.setProperty("--scw", scw+"rem");
+    $("#rWidth").value = scw; $("#vWidth").textContent = scw+"rem"; }
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+  setTheme(th);
+  if ([...$("#sortBy").options].some(o => o.value === sortMode)) $("#sortBy").value = sortMode;
+  applyLang();
+  refresh();
+})();
+</script>
+</body>
+</html>

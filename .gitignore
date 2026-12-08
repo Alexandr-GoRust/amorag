@@ -1,0 +1,37 @@
+# Volumes — хранилище данных, в репо не нужно
+qdrant_data/
+ollama_data/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.whl
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs (любые)
+*.log
+
+# Локальные артефакты агентов (планы, заметки) — не в репозиторий
+.hermes/
+
+# реальный env compose (токены) — не коммитить, только .env.example
+.env

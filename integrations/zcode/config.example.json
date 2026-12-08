@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "Замените <HOME> на домашний каталог — этот клиент НЕ разворачивает ${HOME},",
+    "путь command должен быть абсолютным. Файл целиком: ~/zcode/cli/config.json."
+  ],
+  "mcpServers": {
+    "amorag": {
+      "command": "<HOME>/.local/share/amorag/venv/bin/amorag-mcp",
+      "args": [],
+      "env": {
+        "PYTHONPATH": "",
+        "AMORAG_AGENT": "zcode"
+      }
+    }
+  }
+}
