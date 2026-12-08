@@ -1,7 +1,18 @@
-# AMORAG
+<p align="center">
+  <img src="docs/media/logo.png" alt="AMORAG · Lord of the Lore" width="200">
+</p>
+<h1 align="center">AMORAG</h1>
 
-[![CI](https://github.com/Alexandr-GoRust/amorag/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexandr-GoRust/amorag/actions/workflows/ci.yml)
-[![Лицензия: MIT](https://img.shields.io/badge/License-MIT-D2AC67.svg)](./LICENSE)
+<p align="center">
+  <a href="https://github.com/Alexandr-GoRust/amorag/actions/workflows/ci.yml"><img src="https://github.com/Alexandr-GoRust/amorag/actions/workflows/ci.yml/badge.svg" alt="Непрерывная интеграция"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-D2AC67.svg" alt="Лицензия: MIT"></a>
+  <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-D2AC67.svg" alt="Python 3.10 и новее"></a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/web-map.png">
+  <img alt="Карта архива AMORAG: записи — звёзды, роды знаний — созвездия на кольцах; справа открыт свиток записи" src="docs/media/web-map-paper.png">
+</picture>
 
 **AMORAG · Lord of the Lore** — агентская память, архив преданий.
 
@@ -18,6 +29,43 @@
 | Доступ | CLI, MCP-сервер, HTTP API, веб-интерфейс, бот Telegram |
 | Язык | Python ≥ 3.10; образы закреплены по digest (`linux/arm64`, другие архитектуры не заявляются) |
 | LLM | не нужна |
+
+## Как выглядит
+
+Первый экран — карта в теме «ночь». Ниже — остальные режимы, светлая тема
+«пергамент», мобильный вид и бот Telegram. Всё снято на вымышленном демо-архиве
+`demo/amorag-demo.jsonl` — 52 записи о несуществующем проекте.
+
+**АРХИВ** — журнал записей с поиском и фильтрами по роду, летописцу и состоянию.
+**ДРЕВО** — те же записи, сгруппированные по роду.
+
+| <img src="docs/media/web-archive.png" alt="АРХИВ: журнал записей; справа открыт свиток записи"> | <img src="docs/media/web-tree.png" alt="ДРЕВО: записи, сгруппированные по роду"> |
+|---|---|
+
+**Граф фактов** (`/graph`) — роды записей пузырями по числу записей; виды «Факты» и
+«Смысловая» показывают сами записи, сближенные по смысловому сходству.
+
+<img src="docs/media/web-graph.png" alt="Граф фактов: восемь родов записей пузырями, размер — число записей" width="960">
+
+| Тема «пергамент» | Мобильный вид |
+|---|---|
+| <img src="docs/media/web-map-paper.png" alt="Карта архива в светлой теме «пергамент» с открытым свитком"> | <img src="docs/media/web-mobile.png" alt="Мобильный вид: свиток записи на весь экран" width="300"> |
+
+**Бот Telegram** — меню со счётчиками, список записей, поиск текстом сообщения и экран записи.
+Правка, замена и удаление — кнопками под записью.
+
+| <img src="docs/media/telegram-main.png" alt="Бот Telegram: меню со счётчиками и список записей с кнопками действий"> | <img src="docs/media/telegram-search.png" alt="Бот Telegram: поиск по тексту сообщения с оценками релевантности и экран записи"> |
+|---|---|
+
+**Демо-архив.** Чтобы посмотреть интерфейс на заполненном хранилище (Qdrant и Ollama
+запущены, пакет установлен):
+
+```bash
+amorag import demo/amorag-demo.jsonl --collection amorag-demo
+AMORAG_COLLECTION=amorag-demo AMORAG_WEB_WRITABLE=1 amorag-web    # http://127.0.0.1:6480
+```
+
+Изображения этого раздела переснимает `scripts/shoot-demo.mjs` — на тех же демонстрационных записях.
 
 ## Быстрый старт
 
@@ -306,12 +354,15 @@ amorag/
 │   ├── INSTALL_MCP.md            # подключение MCP к агентам
 │   ├── API.md                    # полная спецификация
 │   ├── openapi.yaml              # OpenAPI 3.1 контракт
+│   ├── media/                    # изображения этого файла (снимает scripts/shoot-demo.mjs)
 │   └── security/                 # проверка истории на секреты
+├── demo/                         # вымышленный демо-архив и заготовки кадров для README
 ├── scripts/
 │   ├── migrate_collection.py     # перенос коллекции как есть (без пере-векторизации)
 │   ├── install_integrations.py   # развёртывание интеграций по клиентам
 │   ├── load_test.py              # нагрузочный тест веб-API
 │   ├── rebuild_stack.sh          # пересборка стека на новую версию
+│   ├── shoot-demo.mjs            # скриншоты README на демо-архиве
 │   ├── check-doc-hygiene.sh      # документация без личных путей и посторонних имён
 │   └── githooks/                 # pre-commit/pre-push для сопровождающих
 ├── integrations/                 # всё, что нужно за пределами пакета
@@ -342,6 +393,7 @@ amorag/
 | Количество | `amorag count` |
 | Резервная копия | `amorag export backup.jsonl` (печатает sha256) |
 | Восстановление | `amorag import backup.jsonl --sha256 <digest>` |
+| Демо-архив | `amorag import demo/amorag-demo.jsonl --collection amorag-demo` |
 | Запустить MCP | `amorag-mcp` |
 | Тесты | `pytest tests/` |
 | Нагрузочный тест | `python scripts/load_test.py --n 5000` |
