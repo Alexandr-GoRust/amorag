@@ -142,7 +142,8 @@ const SHOTS = {
   },
   async "web-tree"(c, out) {
     const page = await galaxyPage(c.browser, c.base, DESKTOP);
-    await page.evaluate(OPEN_TEXT("Сборка 0.7"));
+    await page.evaluate(`(() => { setMode("tree");   // режим «ДРЕВО», открыта та же запись, что в архиве
+      openById(NODES.find(n => !n.superseded && n.preview.startsWith("Сборка 0.7")).id); })()`);
     await page.waitForTimeout(900);
     await shoot(page, out("web-tree"));
     await page.close();
