@@ -151,7 +151,7 @@ paths:
         mcp: count_facts()
         cli: amorag count
         python: QdrantStore.count()
-        web: 'GET /api/meta'   # счётчики all / active / old / untagged
+        web: 'GET /api/facts/count'
       responses:
         '200':
           description: Количество
