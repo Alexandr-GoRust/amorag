@@ -1,0 +1,25 @@
+#!/bin/bash
+# pre-commit: защита ветвления AMORAG (task-gate стоп-кран)
+# - commit напрямую в dev/main запрещён (работа только в feature/<iid>/<slug>)
+# - gitleaks на staged-файлах (если сканер установлен)
+BRANCH=$(git branch --show-current)
+
+case "$BRANCH" in
+  dev|main)
+    echo "✖ ЗАПРЕЩЕНО: commit в '$BRANCH' напрямую."
+    echo "  Новая задача → ветка feature/<iid>/<slug> от dev."
+    echo "  (Обход: git commit --no-verify — только осознанно.)"
+    exit 1
+    ;;
+esac
+
+# gitleaks на staged-диффе, если сканер доступен
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact -v 2>/dev/null
+  if [ $? -ne 0 ]; then
+    echo "✖ gitleaks: секреты в staged-изменениях. Commit отклонён."
+    exit 1
+  fi
+fi
+
+exit 0

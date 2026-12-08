@@ -1,0 +1,5 @@
+name: task-gate
+version: 0.10.0
+description: "AMORAG task-gate — процедурный контекст ветвления инъектируется в ход агента, когда владелец начинает/продолжает задачу (триггер-слова: делай, сделай, начни, продолжай, давай)"
+author: Alexandr Belshin
+license: MIT

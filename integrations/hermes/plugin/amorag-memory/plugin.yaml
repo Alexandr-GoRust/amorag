@@ -1,0 +1,5 @@
+name: amorag-memory
+version: 0.10.0
+description: "AMORAG (amorag) — авто-подмешивание фактов из локальной коллекции amorag в каждый ход агента"
+author: Alexandr Belshin
+license: MIT

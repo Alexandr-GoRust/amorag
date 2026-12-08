@@ -1,0 +1,415 @@
+openapi: 3.1.0
+info:
+  title: AMORAG
+  version: 0.10.0
+  summary: Общая память для ИИ-агентов — локальное векторное хранилище с поиском по смыслу.
+  description: |
+    **AMORAG** — общая память для ИИ-агентов: персистентное векторное хранилище
+    («подсознание») поверх Qdrant + Ollama (nomic-embed-text, 768-dim) с сервером
+    MCP, веб-интерфейсом и ботом Telegram.
+
+    ## Как читать эту спецификацию
+
+    Операции ниже описывают контракт, общий для всех транспортов. У AMORAG есть
+    HTTP-транспорт (web-интерфейс `amorag-web`, путь `/api/facts`); CLI и
+    MCP возвращают те же данные в текстовом виде. Поле x-transports подсказывает,
+    через какой интерфейс он реально доступен:
+
+    | Транспорт | Как вызвать |
+    |---|---|
+    | mcp | MCP tool `<name>` (stdio, для любого MCP-агента) |
+    | cli | Команда `amorag <sub>` в терминале |
+    | python | Класс `amorag.store.QdrantStore` |
+    | web | HTTP `amorag-web`: `/api/facts`; полный список маршрутов — [API.md](./API.md) |
+
+    ## Требования
+
+    - Qdrant поднят: `curl http://127.0.0.1:6333/healthz` → `healthz check passed`
+    - Ollama поднят с моделью `nomic-embed-text`:
+      `curl http://127.0.0.1:11434/api/tags` содержит `nomic-embed-text:latest`
+    - Если инфраструктура не поднята:
+      `cd <repo> && docker compose up -d`
+
+    ## Переменные окружения
+
+    - `QDRANT_URL` (default `http://127.0.0.1:6333`)
+    - `AMORAG_COLLECTION` (default `amorag`; совместимо `QDRANT_COLLECTION`)
+    - `AMORAG_AGENT` (default `unknown`) — кто записывает факт: my-agent / other-agent
+  contact:
+    name: AMORAG
+    url: https://github.com/Alexandr-GoRust/amorag
+  license:
+    name: MIT
+externalDocs:
+  description: Полная документация
+  url: ./API.md
+
+servers:
+  - url: stdio://amorag-mcp
+    description: MCP stdio transport — основной интерфейс для агентов
+
+tags:
+  - name: facts
+    description: Операции с фактами (add / search / count)
+  - name: health
+    description: Проверка инфраструктуры
+
+paths:
+  /facts:
+    post:
+      operationId: addFact
+      summary: Сохранить один факт
+      description: |
+        Создаёт embedding текста через Ollama nomic-embed-text и upsert'ит
+        точку в Qdrant. Занимает ~2 сек (CPU embedding).
+      tags: [facts]
+      x-transports:
+        mcp: add_fact(text, tag, tags, agent, fact_id)
+        cli: amorag add <text> --tag <tag> [--tag <tag2> ...] --agent <agent> --id <fact_id>
+        web: 'POST /api/facts {"text": ..., "tags": [...]}'   # JSON в кавычках: yaml-безопасно
+        python: QdrantStore.upsert(text, payload, point_id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddFactRequest'
+            examples:
+              rca:
+                summary: Записать RCA-факт
+                value:
+                  text: "2026-11-30: смена модели встраивания требует полной пере-векторизации коллекции"
+                  tags: [rca]
+              simple:
+                summary: Минимальный вызов
+                value:
+                  text: "2026-11-30: выгрузка пишется атомарно, восстановление сверяет число фактов"
+      responses:
+        '200':
+          description: Факт сохранён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddFactResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: Qdrant или Ollama недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /facts/search:
+    post:
+      operationId: searchFacts
+      summary: Семантический поиск по фактам
+      description: |
+        Генерирует embedding запроса и ищет ближайшие факты по cosine distance.
+        Занимает ~100 мс.
+      tags: [facts]
+      x-transports:
+        mcp: search_facts(query, limit)
+        cli: amorag search <query> --limit <N>
+        python: QdrantStore.search(query, limit)
+        web: 'GET /api/facts?q=<запрос>&limit=<N>'   # q — семантический поиск
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+            examples:
+              ru:
+                summary: Запрос на русском
+                value:
+                  query: "как подключить память к агенту"
+                  limit: 3
+      responses:
+        '200':
+          description: Найденные факты (отсортированы по релевантности)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: Qdrant или Ollama недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /facts/count:
+    get:
+      operationId: countFacts
+      summary: Количество фактов
+      description: Точный подсчёт точек в коллекции (exact=True).
+      tags: [facts]
+      x-transports:
+        mcp: count_facts()
+        cli: amorag count
+        python: QdrantStore.count()
+        web: 'GET /api/meta'   # счётчики all / active / old / untagged
+      responses:
+        '200':
+          description: Количество
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+        '503':
+          description: Qdrant недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /facts/{id}:
+    delete:
+      operationId: deleteFact
+      summary: Полное удаление факта
+      description: |
+        Только для тестового мусора. Для устаревших знаний — supersedeFact
+        (сохраняет историю и скрывает факт из поиска).
+      tags: [facts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      x-transports:
+        mcp: delete_fact(fact_id)
+        cli: amorag delete <fact_id>
+        python: QdrantStore.delete(point_id)
+        web: 'DELETE /api/facts/{fact_id}'
+      responses:
+        '200':
+          description: Удалено (текст `DELETED id=<uuid>`)
+        '404':
+          description: Факт не найден
+
+  /facts/supersede:
+    post:
+      operationId: supersedeFact
+      summary: Пометить факт устаревшим (скрыт из поиска)
+      description: |
+        Старому факту ставит superseded=true (+superseded_by при замене);
+        с new_text — создаёт факт-замену (supersedes=old_id). Заменяет append-only
+        паттерн «УТОЧНЕНИЕ — запись отменена», где отменённый факт ранжируется
+        выше опровержения.
+      tags: [facts]
+      x-transports:
+        mcp: supersede_fact(old_id, new_text, tag, tags, agent)
+        cli: amorag supersede <fact_id> --text <замена> --tag <tag>
+        python: QdrantStore.supersede(old_id, new_text, payload)
+        web: 'POST /api/facts/{fact_id}/supersede {"text": ...}'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupersedeRequest'
+      responses:
+        '200':
+          description: Пометка/замена выполнены (текст `SUPERSEDED old=<id> new=<id>`)
+        '404':
+          description: Факт не найден
+
+  /health:
+    get:
+      operationId: health
+      summary: Проверка инфраструктуры
+      description: |
+        Проверяет доступность Qdrant и Ollama. Для AMORAG это ручная проверка через curl,
+        отдельного tool нет. Используется для диагностики перед add/search.
+      tags: [health]
+      x-transports:
+        cli: |
+          curl http://127.0.0.1:6333/healthz                          # → healthz check passed
+          curl http://127.0.0.1:11434/api/tags                        # → модели Ollama
+      responses:
+        '200':
+          description: Оба сервиса живы
+        '503':
+          description: Хотя бы один сервис недоступен
+
+components:
+  schemas:
+    AddFactRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Текст факта (лимит единый для всех адаптеров, M-05). Рекомендуется конкретика с датой/числами/именами — так поиск точнее.
+          examples: ["2026-11-30: смена модели встраивания требует полной пере-векторизации коллекции"]
+        tag:
+          type: string
+          default: manual
+          description: |
+            Одиночная метка (совместимость; приоритет у tags). Распространённые
+            значения: manual, rca, release, env, agent-config, preference, gotcha.
+          examples: ["rca"]
+        tags:
+          type: array
+          items:
+            type: string
+          description: |
+            Мульти-теги — каноническая форма. В базе tags[] + tag=tags[0]
+            (нормализация в QdrantStore.upsert).
+        agent:
+          type: string
+          default: ""
+          description: Кто записал (my-agent / other-agent). Пусто — берётся env AMORAG_AGENT, иначе unknown.
+          examples: ["my-agent"]
+        fact_id:
+          type: string
+          default: ""
+          description: id существующего факта — обновить его вместо создания дубля (created_at сохраняется).
+
+    AddFactResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор точки в Qdrant. MCP-транспорт возвращает
+            текстовую строку `OK id=<uuid> tags=<tag1,tag2>` вместо JSON-объекта.
+
+    SearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          description: Запрос на естественном языке (русский/английский).
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 5
+          description: Top-K результатов (зажимается в store.search)
+        status:
+          type: string
+          enum: [active, old, untagged, all]
+          default: active
+          description: >-
+            Фильтр статуса (server-side, №7). Web: query-параметр `/api/facts`.
+        tag:
+          type: string
+          description: Фильтр по тегу (match по tags[]).
+        author:
+          type: string
+          description: Фильтр по автору (поле agent).
+
+    Fact:
+      type: object
+      required: [id, score, memory]
+      properties:
+        id:
+          type: string
+          format: uuid
+        score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Косинусная близость. >0.65 — релевантно, <0.5 — шум.
+        memory:
+          type: string
+          description: Текст факта (поле memory в payload)
+        tag:
+          type: string
+        source:
+          type: string
+          description: Откуда записано — cli, mcp или произвольное
+        agent:
+          type: string
+          description: Кто записал (my-agent / other-agent). У записей без поля agent отсутствует — показывается «—»
+        created_at:
+          type: string
+          format: date-time
+          description: ISO 8601 UTC, автоматически; сохраняется при апдейте по id
+        updated_at:
+          type: string
+          format: date-time
+          description: ISO 8601 UTC, обновляется при каждой записи
+        superseded:
+          type: boolean
+          description: true — факт устарел и скрыт из выдачи поиска
+        superseded_by:
+          type: string
+          format: uuid
+          description: id факта-замены (если задана)
+        supersedes:
+          type: string
+          format: uuid
+          description: id факта, который этот заменяет
+
+    SupersedeRequest:
+      type: object
+      required: [old_id]
+      properties:
+        old_id:
+          type: string
+          format: uuid
+          description: id устаревшего факта
+        new_text:
+          type: string
+          default: ""
+          description: Текст замены. Пусто — просто пометить устаревшим без замены
+        tag:
+          type: string
+          default: manual
+          description: Тег факта-замены (одиночный, совместимость с CLI)
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 8
+          description: Список тегов замены (приоритетнее одиночного tag)
+        agent:
+          type: string
+          description: Автор замены (по умолчанию env AMORAG_AGENT)
+
+    SearchResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fact'
+
+    CountResponse:
+      type: object
+      required: [count, collection]
+      properties:
+        count:
+          type: integer
+          description: Общее количество точек
+        collection:
+          type: string
+          description: Имя коллекции (обычно amorag)
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        detail:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Некорректный запрос (пустой text/query, невалидный JSON)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

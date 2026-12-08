@@ -1,0 +1,64 @@
+# Имя проекта compose: сеть и тома именуются от него, а не от каталога.
+name: amorag
+
+services:
+  qdrant:
+    image: qdrant/qdrant@sha256:b7b0444c4c351c970b98e90a6f89c2ee4287c65b44e52b4cb503fa5b2aa927ad # зафиксированная проверенная версия (был :latest)
+    container_name: amorag-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - ./qdrant_data:/qdrant/storage
+
+  ollama:
+    image: ollama/ollama@sha256:926d40fd6eeeebd346b5c358a63de2a10ec995371cd93dd22f1843200694b1a6 # зафиксированная проверенная версия (был :latest)
+    container_name: amorag-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ./ollama_data:/root/.ollama
+
+  tg:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: amorag-web:latest
+    container_name: amorag-tg
+    restart: unless-stopped
+    profiles: ["tg"]
+    command: ["amorag-tg"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: http://ollama:11434
+      AMORAG_COLLECTION: ${AMORAG_COLLECTION:-amorag}
+      AMORAG_TG_BOT_TOKEN: ${AMORAG_TG_BOT_TOKEN:-}
+      AMORAG_TG_ALLOWED_IDS: ${AMORAG_TG_ALLOWED_IDS:-}
+      AMORAG_TG_WRITABLE: ${AMORAG_TG_WRITABLE:-1}
+      AMORAG_TG_AGENT: ${AMORAG_TG_AGENT:-telegram}
+      AMORAG_WEB_PUBLIC_URL: ${AMORAG_WEB_PUBLIC_URL:-}
+    depends_on:
+      - qdrant
+      - ollama
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: amorag-web:latest
+    container_name: amorag-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AMORAG_WEB_PORT:-6480}:8088"   # web наружу не публикуем; remote — reverse proxy с TLS
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: http://ollama:11434
+      AMORAG_COLLECTION: ${AMORAG_COLLECTION:-amorag}
+      AMORAG_AGENT: ${AMORAG_AGENT:-web}
+      AMORAG_WEB_WRITABLE: ${AMORAG_WEB_WRITABLE:-1}
+      AMORAG_WEB_TOKEN: ${AMORAG_WEB_TOKEN:-}
+    depends_on:
+      - qdrant
+      - ollama

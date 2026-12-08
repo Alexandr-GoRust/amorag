@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Claude Desktop — файл:",
+    "~/Library/Application Support/Claude/claude_desktop_config.json (macOS).",
+    "Если там уже есть другие серверы — добавьте только секцию amorag в mcpServers.",
+    "Замените <HOME> на домашний каталог: путь command должен быть абсолютным."
+  ],
+  "mcpServers": {
+    "amorag": {
+      "command": "<HOME>/.local/share/amorag/venv/bin/amorag-mcp",
+      "args": [],
+      "env": {
+        "PYTHONPATH": "",
+        "AMORAG_AGENT": "claude"
+      }
+    }
+  }
+}

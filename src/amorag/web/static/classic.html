@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMORAG — Lord of the Lore</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0B0E14; --panel: #11151D; --panel2: #161B25; --border: #2A3140;
+    --fg: #E6EAF2; --muted: #8B93A7; --dim: #5B6478;
+    --accent: #7C8CF8; --accent2: #9BA6FF; --accent-soft: rgba(124,140,248,.13);
+    --green: #4ADE80; --red: #F87171; --amber: #FBBF24;
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  body[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F6F7FA; --panel: #FFFFFF; --panel2: #F0F2F7; --border: #D3D7E2;
+    --fg: #1A1F2E; --muted: #5D6472; --dim: #7A8296;
+    --accent: #4F63E6; --accent2: #4F63E6; --accent-soft: rgba(79,99,230,.09);
+    --green: #1B9E5A; --red: #D64545; --amber: #B7791F;
+    --shadow: 0 8px 30px rgba(30,40,80,.10);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg);
+    display: grid; grid-template-columns: 18em 1fr var(--panel-w, 32em); height: 100vh; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: background .2s, color .2s;
+    max-width: var(--content-w, 1720px); margin: 0 auto; position: relative;
+  }
+  /* фон за приложением на ультрашироких мониторах: лёгкий cyberpunk-градиент */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    opacity: var(--glow, 1);
+    background: var(--neon,
+      radial-gradient(700px 480px at 6% 0%, rgba(255, 45, 149, .38), transparent 70%),
+      radial-gradient(820px 560px at 96% 78%, rgba(0, 229, 255, .38), transparent 70%),
+      radial-gradient(700px 460px at 30% 115%, rgba(124, 92, 255, .26), transparent 65%),
+      radial-gradient(600px 420px at 70% -10%, rgba(255, 45, 149, .16), transparent 60%),
+      linear-gradient(160deg, #06070F 0%, #0B0E1C 55%, #06070F 100%));
+  }
+  body[data-theme="light"]::before {
+    background: var(--neon,
+      radial-gradient(700px 480px at 6% 0%, rgba(255, 45, 149, .16), transparent 70%),
+      radial-gradient(760px 500px at 94% 100%, rgba(0, 180, 216, .15), transparent 70%),
+      radial-gradient(700px 460px at 30% 115%, rgba(124, 92, 255, .12), transparent 65%),
+      linear-gradient(160deg, #ECEFF8 0%, #E0E5F3 55%, #ECEFF8 100%));
+  }
+  /* на ультрашироких — контент как «прибор» с тенью и тонкой рамкой */
+  @media (min-width: 1721px) {
+    body { box-shadow: 0 0 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(124, 140, 248, .14); }
+    body[data-theme="light"] { box-shadow: 0 0 80px rgba(30, 40, 80, .18), 0 0 0 1px rgba(79, 99, 230, .12); }
+  }
+  body[data-zoom="z1"] { font-size: 14.4px; }   /*  90% */
+  body[data-zoom="z2"] { font-size: 16px; }     /* 100% */
+  body[data-zoom="z3"] { font-size: 18.4px; }  /* 115% */
+  body[data-zoom="z4"] { font-size: 20.8px; }  /* 130% */
+  body[data-zoom="z5"] { font-size: 24px; }    /* 150% */
+  body[data-zoom="z6"] { font-size: 28.8px; }  /* 180% */
+  body[data-zoom="z7"] { font-size: 34.4px; }  /* 215% */
+  body[data-zoom="z8"] { font-size: 40px; }    /* 250% */
+
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 1.4em 1em 1.8em; display: flex; flex-direction: column; gap: 1.3em;
+    transition: background .2s; overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  aside::-webkit-scrollbar, aside.detail::-webkit-scrollbar { display: none; }
+  .logo { display: flex; align-items: center; gap: .7em; padding: .3em .6em; white-space: nowrap; }
+  .tagline { padding: 0 .7em .6em; color: var(--dim); font-size: .78rem; letter-spacing: .02em; opacity: .85; }
+  .logo-emblem { width: 3.4rem; height: 3.4rem; border-radius: 50%; flex: none; object-fit: cover;
+    border: 1px solid var(--border); }
+  .logo-dot { width: 3.4rem; height: 3.4rem; border-radius: .8em; flex: none;
+    background: linear-gradient(135deg, var(--accent), #4CC9F0);
+    display: grid; place-items: center; font-weight: 700; font-size: .95rem;
+    letter-spacing: 0; color: #fff; }
+  .logo b { font-size: 1.32em; letter-spacing: .2px; display: block; white-space: nowrap; }
+  .logo span { display: block; font-size: .86em; color: var(--dim); white-space: nowrap; }
+  .nav-btn {
+    display: flex; justify-content: space-between; align-items: center; gap: .6em;
+    padding: .55em .7em; border-radius: .6em; cursor: pointer; color: var(--muted);
+    font-size: .95em; transition: .12s; position: relative; white-space: nowrap;
+  }
+  .nav-btn span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .nav-btn:hover { background: var(--panel2); color: var(--fg); }
+  .nav-btn.on { background: var(--panel2); color: var(--fg); }
+  .nav-btn.on::before { content: ""; width: 3px; height: 1.15em; border-radius: 2px;
+    background: var(--accent); position: absolute; margin-left: -.72em; }
+  .nav-btn .cnt { font-family: "SF Mono", Menlo, monospace; font-size: .78em; color: var(--muted);
+    background: var(--bg); padding: .1em .55em; border-radius: 2em; flex: none; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .55em; }
+  .sec-head .d-title { margin: 0; color: var(--accent); cursor: pointer; user-select: none; }
+  .sec-head:hover .d-title { filter: brightness(1.15); }
+  .sec-head .d-title { display: flex; align-items: center; gap: .4em; }
+  .sec-head .sec-collapse-arrow { width: 13px; height: 13px; flex: none; transition: transform .15s; }
+  .sec-head.expanded .sec-collapse-arrow { transform: rotate(90deg); }
+  .sort-btn {
+    font-size: .8em; font-weight: 600; color: var(--accent2);
+    background: var(--accent-soft); border: none; border-radius: .5em;
+    padding: .45em .7em; cursor: pointer; font-family: inherit; white-space: nowrap;
+    font-size: .95em;
+  }
+  .sort-btn:hover { filter: brightness(1.1); }
+  .filter-input {
+    width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+    border-radius: .6em; padding: .55em .8em; outline: none; font-size: .95em;
+  }
+  .filter-input:focus { border-color: var(--accent); }
+  .filter-input::placeholder { color: var(--muted); }
+  .side-stats { margin-top: auto; padding: .9em; border: 1px solid var(--border);
+    border-radius: .7em; font-family: "SF Mono", Menlo, monospace;
+    font-size: .78em; color: var(--dim); line-height: 1.9; white-space: nowrap; }
+  .side-stats b { color: var(--muted); font-weight: 500; }
+
+  main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .top { padding: 1.15em 1.6em; border-bottom: 1px solid var(--border);
+    display: flex; gap: .9em; align-items: center; }
+  .search { flex: 1; position: relative; }
+  .search input {
+    width: 100%; background: var(--panel); border: 1px solid var(--border);
+    border-radius: .7em; padding: .72em .95em .72em 2.6em; color: var(--fg);
+    font-size: 1em; outline: none; transition: .15s;
+  }
+  .search input:focus { border-color: var(--accent); background-color: var(--panel2); }
+  .search input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238B93A7' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: .8em center;
+    background-size: 1.35em 1.35em;
+    padding-left: 2.7em;
+  }
+  .btn-add {
+    background: var(--accent); color: #fff; border: none; border-radius: .7em;
+    padding: .72em 1.1em; font-size: .95em; font-weight: 600; cursor: pointer; transition: .12s;
+    white-space: nowrap; display: flex; align-items: center; gap: .4em;
+  }
+  .btn-add:hover { filter: brightness(1.12); }
+  .switches { display: flex; gap: .45em; align-items: center; }
+  .sw {
+    width: 2.4em; height: 2.4em; border-radius: .65em; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); cursor: pointer; font-size: 1em;
+    display: grid; place-items: center; transition: .12s;
+  }
+  .sw:hover { border-color: var(--accent); color: var(--fg); }
+  .sw.lang { width: auto; padding: 0 .7em; font-size: .85em; font-weight: 600;
+    letter-spacing: .5px; height: 2.82em; display: flex; align-items: center; }
+
+  .list { overflow-y: auto; flex: 1; padding: .7em 1em; }
+  .fid { font-family: "SF Mono", Menlo, monospace; font-size: .72em; color: var(--dim);
+    cursor: copy; border: 1px solid var(--border); border-radius: .35em; padding: 0 .4em; }
+  .fid:hover { color: var(--accent2); border-color: var(--accent); }
+  .fcoord { font-family: "SF Mono", Menlo, monospace; font-size: .72em; color: var(--dim); }
+  .fact-check { width: 1.15em; height: 1.15em; accent-color: var(--accent); cursor: pointer;
+    justify-self: start; align-self: center; }
+  .sortbar {
+    display: flex; gap: .7em; align-items: center; padding: .45em 1em 0;
+  }
+  .sortbar .control { width: auto; padding: .45em .6em; font-size: .9em; }
+  .sortbar select.control { padding-right: 2.2em; background-position: right .6em center; }
+  .bulk-bar {
+    display: flex; gap: .55em; align-items: center; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--accent); border-radius: .7em;
+    padding: .6em .9em; margin: 0 1em .6em; font-size: .9em;
+  }
+  .bulk-bar .n { font-weight: 700; color: var(--accent2); }
+  .bulk-bar select.control, .bulk-bar input.control { width: auto; padding: .4em .6em; font-size: .9em; }
+  .bulk-bar select.control { padding-right: 2.2em; background-position: right .6em center; }
+  .bulk-bar .btn { padding: .4em .9em; font-size: .88em; }
+  .bulk-bar .grow { flex: 1; }
+  .fact {
+    background: var(--panel); border: 1px solid var(--border); border-radius: .85em;
+    padding: .95em 1.15em; margin-bottom: .6em; cursor: pointer; transition: .13s;
+    display: grid; grid-template-columns: 1.4em 3.4em minmax(0, 1fr); gap: .9em; align-items: start;
+  }
+  .fact:hover { border-color: #2A3240; background: var(--panel2); transform: translateY(-1px); }
+  body[data-theme="light"] .fact:hover { border-color: #CDD3E0; }
+  .fact.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .fact.no-score { grid-template-columns: 1.4em minmax(0, 1fr); }
+  .score { font-family: "SF Mono", Menlo, monospace; font-size: .95em; color: var(--accent2);
+    text-align: right; padding-top: .15em; }
+  .score small { display: block; font-size: .68em; color: var(--dim); letter-spacing: .5px; }
+  .ftext { font-size: 1em; line-height: 1.55; color: var(--fg); overflow-wrap: break-word; }
+  .fmeta { margin-top: .5em; display: flex; gap: .55em; align-items: center; flex-wrap: wrap; }
+  .tag { font-family: "SF Mono", Menlo, monospace; font-size: .78em; padding: .15em .65em; border-radius: .45em;
+    background: hsla(var(--h, 220), 70%, 48%, .16); color: hsl(var(--h, 220), 95%, var(--l, 70%));
+    border: 1px solid transparent; white-space: nowrap; }
+  body[data-theme="light"] .tag {
+    background: hsla(var(--h, 220), 75%, 45%, .15); color: hsl(var(--h, 220), 90%, calc(var(--l, 70%) - 30%)); }
+  .who { font-size: .82em; color: var(--dim); font-family: "SF Mono", Menlo, monospace; }
+  .dead { opacity: .45; text-decoration: line-through; }
+
+  aside.detail {
+    background: var(--panel); border-left: 1px solid var(--border); padding: 1.6em 1.4em 1.9em;
+    overflow: hidden; display: flex; flex-direction: column; gap: 1.15em; transition: background .2s;
+    position: relative; z-index: 16;
+  }
+  #detail .ftext { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  #detail textarea.control { flex: 0 1 auto; min-height: 6em; max-height: 45vh; }
+  #detail .actions, #detail .d-grid, #detail .field, #detail .form-badge,
+  #detail .panel-top, #detail .author-box { flex: none; }
+  body.editing aside.detail { box-shadow: -12px 0 40px rgba(0,0,0,.35); }
+  .d-title { font-size: .72em; letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .d-score { font-family: "SF Mono", Menlo, monospace; font-size: 2em; color: var(--accent2); }
+  .field { display: flex; flex-direction: column; gap: .45em; }
+  .field .k { color: var(--dim); font-size: .74em; text-transform: uppercase; letter-spacing: .9px; }
+  .control {
+    width: 100%; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: .7em;
+    padding: .68em .9em; font-size: 1em; font-family: inherit; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .control:hover { border-color: #2A3240; }
+  body[data-theme="light"] .control:hover { border-color: #CDD3E0; }
+  .control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea.control { min-height: 10.5em; line-height: 1.6; resize: vertical; padding: .85em; }
+  select.control {
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238B93A7' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .85em center;
+    padding-right: 2.4em;
+  }
+  .tag-row { display: flex; gap: .5em; align-items: center; }
+  .tag-row .control { flex: 1; min-width: 0; }
+  .ghost {
+    flex: none; border: 1px dashed var(--border); background: transparent; color: var(--muted);
+    border-radius: .7em; padding: .68em .8em; font-size: .88em; cursor: pointer;
+    transition: .13s; white-space: nowrap;
+  }
+  .ghost:hover { border-color: var(--accent); color: var(--fg); }
+  .panel-top { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
+  .form-title { font-size: 1.05em; font-weight: 700; letter-spacing: 1px;
+    color: var(--accent); text-transform: uppercase; }
+  .form-badge { font-family: "SF Mono", Menlo, monospace; font-size: .74em; color: var(--accent2);
+    background: var(--accent-soft); border-radius: 2em; padding: .25em .8em; }
+  .author-box { display: flex; align-items: center; gap: .55em; background: var(--bg);
+    border: 1px solid var(--border); border-radius: .7em; padding: .62em .9em; }
+  .author-box .av { width: 1.7em; height: 1.7em; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, var(--accent), #4CC9F0);
+    display: grid; place-items: center; font-size: .72em; font-weight: 700; color: #fff; }
+  .author-box .nm { font-family: "SF Mono", Menlo, monospace; font-size: .9em; color: var(--muted); }
+  .d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; font-size: 1.02em; }
+  .d-grid .k { color: var(--dim); font-size: .85em; text-transform: uppercase; letter-spacing: .8px; margin-bottom: .2em; }
+  .d-grid .v { font-family: "SF Mono", Menlo, monospace; color: var(--fg); font-size: 1.02em; overflow-wrap: break-word; }
+  .actions { display: flex; flex-direction: column; gap: .55em; margin-top: auto; }
+  body.editing .actions { margin-top: .3em; }
+  .btn { padding: .72em; border-radius: .7em; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--fg); font-size: .95em; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: .5em;
+    text-align: center; transition: .12s; }
+  .lucide { width: 1.15em; height: 1.15em; flex: none; }
+  .sw .lucide { width: 1.3em; height: 1.3em; }
+  .btn-add .lucide { width: 1.2em; height: 1.2em; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .btn.warn { color: var(--amber); border-color: rgba(251,191,36,.35); }
+  .btn.danger { color: var(--red); border-color: rgba(248,113,113,.35); }
+  .btn.danger:hover { background: rgba(248,113,113,.1); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(5,8,15,.5); z-index: 15;
+    display: none; backdrop-filter: blur(1.5px); }
+  .overlay.on { display: block; }
+
+  .settings {
+    position: fixed; top: 1em; right: calc(var(--panel-w, 32em) + 1em); width: 23em; z-index: 20;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 1em;
+    box-shadow: var(--shadow); padding: .4em 1.3em; display: none;
+  }
+  .settings.open { display: block; }
+  .set-row { display: flex; justify-content: space-between; align-items: center;
+    padding: .85em 0; border-bottom: 1px solid var(--border); gap: .7em; }
+  .set-row:last-child { border-bottom: none; }
+  .set-row .lbl { font-size: .92em; }
+  .set-row .lbl small { display: block; color: var(--dim); font-size: .78em; margin-top: .15em; }
+  .seg { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: .6em; padding: .15em; }
+  .seg div { padding: .3em .7em; border-radius: .45em; cursor: pointer; font-size: .82em;
+    color: var(--muted); transition: .12s; white-space: nowrap; }
+  .seg div.on { background: var(--accent); color: #fff; }
+  .zoom-ctl { display: flex; align-items: center; gap: .55em; }
+  .zoom-ctl button { width: 2.1em; height: 2.1em; border-radius: .5em; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--fg); cursor: pointer; display: grid; place-items: center; }
+  .zoom-ctl button:hover { border-color: var(--accent); color: var(--accent2); }
+  .zoom-ctl .lucide { width: 1.1em; height: 1.1em; }
+  .zoom-ctl .val { font-family: "SF Mono", Menlo, monospace; font-size: .82em; color: var(--muted); min-width: 3.2em; text-align: center; }
+
+  .rng-row { display: flex; align-items: center; gap: .7em; flex: 1; max-width: 12.5em; }
+  .hintbtn { width: 2.1em; height: 2.1em; flex: none; border-radius: .5em; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--fg); cursor: pointer; display: grid; place-items: center; }
+  .hintbtn:hover { border-color: var(--accent); color: var(--accent2); }
+  .hintbtn .lucide { width: 1.1em; height: 1.1em; }
+
+  /* ── слайдеры ── */
+  input[type="range"].amorag-range {
+    -webkit-appearance: none; appearance: none; width: 100%; height: .45em; border-radius: 1em;
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--dim) var(--fill, 50%));
+    outline: none; cursor: pointer;
+  }
+  input[type="range"].amorag-range::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 1.3em; height: 1.3em; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--panel); box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .range-val { font-family: "SF Mono", Menlo, monospace; font-size: .78em; color: var(--accent2);
+    min-width: 3.4em; text-align: right; }
+
+  /* ── хинты ── */
+  .hint-pop {
+    position: fixed; z-index: 60; pointer-events: none;
+    background: var(--panel2); color: var(--fg); border: 1px solid var(--accent);
+    border-radius: .6em; padding: .45em .8em; font-size: .85em; box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
+    max-width: 260px; line-height: 1.4;
+  }
+  .hint-pop.show { opacity: 1; transform: translateY(0); }
+
+  .toast {
+    position: fixed; bottom: 1.7em; left: 50%; transform: translateX(-50%) translateY(6em);
+    background: var(--panel2); border: 1px solid var(--accent); color: var(--fg);
+    padding: .85em 1.6em; border-radius: .85em; font-size: .95em; transition: .25s; z-index: 30;
+    box-shadow: var(--shadow); max-width: 90vw;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── МОБИЛЬНЫЕ / УЗКИЕ ЭКРАНЫ (<900px): одна колонка ── */
+  .burger, .close-panel { display: none; }
+  .panel-top { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
+  @media (max-width: 900px) {
+    body { display: block; }
+    body > aside:not(.detail) {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(18em, 84vw); z-index: 25;
+      transform: translateX(-105%); transition: transform .22s; box-shadow: var(--shadow);
+    }
+    body > aside:not(.detail).open { transform: translateX(0); }
+    main { height: 100vh; }
+    .burger { display: grid; }
+    aside.detail {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(26em, 100vw); z-index: 26;
+      transform: translateX(105%); transition: transform .22s; box-shadow: var(--shadow);
+    }
+    aside.detail.show { transform: translateX(0); }
+    .close-panel { display: grid; }
+    .settings { right: 1em; width: min(23em, calc(100vw - 2em)); }
+    .top { padding: .8em .9em; gap: .55em; }
+    .btn-add { padding: .72em .8em; }
+  }
+</style>
+</head>
+<body data-theme="dark" data-zoom="z2">
+
+<aside id="sidebar">
+  <div class="logo"><img class="logo-emblem" src="/static/logo.png" alt="AMORAG — Lord of the Lore">
+    <div><b data-i18n="app.title">AMORAG</b><span id="sideVersion">Lord of the Lore</span></div></div>
+  <div class="tagline" data-i18n="app.tagline">агентская память · архив преданий</div>
+  <div id="navGroup">
+    <div class="nav-btn" data-f="all"><span data-i18n="nav.all">Все факты</span><span class="cnt">—</span></div>
+    <div class="nav-btn on" data-f="active"><span data-i18n="nav.active">Активные</span><span class="cnt">—</span></div>
+    <div class="nav-btn" data-f="old"><span data-i18n="nav.old">Устаревшие</span><span class="cnt">—</span></div>
+    <div class="nav-btn" data-f="untagged"><span data-i18n="nav.untagged">Без тега</span><span class="cnt">—</span></div>
+  </div>
+  <div>
+    <input class="filter-input" id="filterSearch" data-i18n-ph="side.filter.ph" placeholder="Найти тег или автора…">
+  </div>
+  <div>
+    <div class="sec-head" onclick="toggleCollapse('tags')">
+      <div class="d-title"><svg class="sec-collapse-arrow" id="tagArrow" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19.5 12 7 19.5z"/></svg><span data-i18n="side.tags">ТЕГИ</span></div>
+      <button class="sort-btn" id="tagSort" onclick="event.stopPropagation(); toggleSort('tags')"><i data-lucide="arrow-up-down"></i> <span>кол-во</span></button>
+    </div>
+    <div id="tagGroup"></div>
+  </div>
+  <div>
+    <div class="sec-head" onclick="toggleCollapse('authors')">
+      <div class="d-title"><svg class="sec-collapse-arrow" id="authorArrow" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19.5 12 7 19.5z"/></svg><span data-i18n="side.authors">АВТОРЫ</span></div>
+      <button class="sort-btn" id="authorSort" onclick="event.stopPropagation(); toggleSort('authors')"><i data-lucide="arrow-up-down"></i> <span>кол-во</span></button>
+    </div>
+    <div id="authorGroup"></div>
+  </div>
+  <div class="side-stats tech">
+    <b>Qdrant</b> <span id="stQdrant">—</span><br>
+    <b>Embedder</b> nomic-embed-text<br>
+    <b>Collection</b> <span id="stCollection">—</span><br>
+    <b data-i18n="side.agents">Агентов</b> <span id="stAgents">—</span>
+  </div>
+</aside>
+
+<main>
+  <div class="top">
+    <button class="sw burger" onclick="toggleSidebar()" title="Меню"><i data-lucide="menu"></i></button>
+    <button class="btn-add" id="addBtn" onclick="openAdd()"><i data-lucide="plus"></i> <span data-i18n="btn.new">Факт</span></button>
+    <div class="search"><input id="q" data-i18n-ph="search.ph" placeholder="Поиск по смыслу…"></div>
+    <div class="switches">
+      <a href="/graph" style="display:grid;place-items:center;text-decoration:none;color:inherit">
+        <button class="sw" data-hint-i="nav.graph"><i data-lucide="network"></i></button>
+      </a>
+      <button class="sw" id="themeBtn" data-hint-i="set.hint.theme" onclick="toggleTheme()"><i data-lucide="moon"></i></button>
+      <button class="sw lang" id="langBtn" data-hint-i="set.hint.lang" onclick="toggleLang()">RU</button>
+      <button class="sw" id="setBtn" data-hint-i="set.hint.settings" onclick="toggleSettings(event)"><i data-lucide="settings"></i></button>
+    </div>
+  </div>
+  <div class="sortbar">
+    <span class="d-title" data-i18n="sort.label">Сортировка</span>
+    <select class="control" id="sortSel">
+      <option value="date_desc" data-i18n="sort.date_desc">По дате (новые)</option>
+      <option value="date_asc" data-i18n="sort.date_asc">По дате (старые)</option>
+      <option value="tag" data-i18n="sort.bytag">По тегу</option>
+      <option value="author" data-i18n="sort.byauthor">По автору</option>
+      <option value="score" data-i18n="sort.relevance">По релевантности</option>
+    </select>
+  </div>
+  <div class="bulk-bar" id="bulkBar" style="display:none">
+    <span><span class="n" id="bulkN">0</span> <span data-i18n="bulk.selected">выбрано</span></span>
+    <select class="control" id="bulkTagSel"></select>
+    <button class="btn" onclick="bulkApplyTag()" data-i18n="bulk.setTag">Сменить тег</button>
+    <input class="control" id="bulkAuthorInp" data-i18n-ph="author.ph" style="min-width:9em">
+    <button class="btn" onclick="bulkApplyAuthor()" data-i18n="bulk.setAuthor">Сменить автора</button>
+    <span class="grow"></span>
+    <button class="btn danger" onclick="bulkDelete()" data-i18n="bulk.delete.t"><i data-lucide="trash-2"></i> <span data-i18n="bulk.delete">Удалить</span></button>
+    <button class="btn" onclick="clearSelection()" data-i18n="bulk.clear">Снять</button>
+  </div>
+  <div class="list" id="list"></div>
+</main>
+
+<aside class="detail" id="detail"></aside>
+
+<div class="overlay" id="overlay" onclick="openView()"></div>
+
+<div class="settings" id="settings">
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.theme">Тема</div>
+    <div class="seg" id="segTheme">
+      <div data-v="dark" data-hint-i="set.hint.dark" onclick="setTheme('dark')"><i data-lucide="moon" style="width:1.1em;height:1.1em"></i></div>
+      <div data-v="light" data-hint-i="set.hint.light" onclick="setTheme('light')"><i data-lucide="sun" style="width:1.1em;height:1.1em"></i></div>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.lang">Язык</div>
+    <div class="seg" id="segLang">
+      <div data-v="ru" onclick="setLang('ru')">RU</div>
+      <div data-v="en" onclick="setLang('en')">EN</div>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.ui">Интерфейс</div>
+    <div class="seg" id="segUi" data-mark="ui">
+      <div class="on" data-hint-i="set.hint.ui.current">Классика</div>
+      <div onclick="localStorage.setItem('amorag.ui','galaxy');location.href='/'">Галактика</div>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.content">Ширина контента</div>
+    <div class="rng-row">
+      <input type="range" class="amorag-range" id="rngContent" min="1200" max="2400" step="40" value="1720" oninput="setContentW(this.value)">
+      <span class="range-val" id="contentVal">1720</span>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.panel">Ширина панели факта</div>
+    <div class="rng-row">
+      <input type="range" class="amorag-range" id="rngPanel" min="27" max="48" step="1" value="32" oninput="setPanelW(this.value)">
+      <span class="range-val" id="panelVal">32em</span>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.glow">Интенсивность фона</div>
+    <div class="rng-row">
+      <input type="range" class="amorag-range" id="rngGlow" min="0" max="150" step="5" value="100" oninput="setGlow(this.value)">
+      <button class="hintbtn" data-hint-i="set.hint.random" onclick="randomBg()"><i data-lucide="shuffle"></i></button>
+    </div>
+  </div>
+  <div class="set-row">
+    <div class="lbl" data-i18n="set.zoom">Масштаб</div>
+    <div class="zoom-ctl">
+      <button class="hintbtn" data-hint-i="set.hint.zoomout" onclick="zoom(-1)"><i data-lucide="zoom-out"></i></button>
+      <span class="val" id="zoomVal">100%</span>
+      <button class="hintbtn" data-hint-i="set.hint.zoomin" onclick="zoom(1)"><i data-lucide="zoom-in"></i></button>
+      <button class="hintbtn" data-hint-i="set.hint.zoomreset" onclick="zoomReset()"><i data-lucide="rotate-ccw"></i></button>
+    </div>
+  </div>
+</div>
+<div class="hint-pop" id="hintPop"></div>
+<div class="toast" id="toast"></div>
+<script src="/static/lucide.min.js"></script>
+
+<script>
+/* ── ЛОКАЛИЗАЦИЯ: полная RU/EN ── */
+const I18N = {
+  ru: {
+    "app.title":"AMORAG", "app.tagline":"агентская память · архив преданий", "nav.all":"Все факты", "nav.active":"Активные",
+    "nav.old":"Устаревшие", "nav.untagged":"Без тега", "side.tags":"ТЕГИ",
+    "side.authors":"АВТОРЫ", "side.agents":"Агентов",
+    "side.filter.ph":"Найти тег или автора…", "sort.count":"кол-во", "sort.name":"имя",
+    "sort.label":"Сортировка", "sort.date_desc":"По дате (новые)", "sort.date_asc":"По дате (старые)",
+"sort.bytag":"По тегу", "sort.byauthor":"По автору", "sort.relevance":"По релевантности",
+    "set.panel":"Ширина панели факта", "set.content":"Ширина контента", "set.glow":"Интенсивность фона",
+    "set.hint.dark":"Тёмная тема", "set.hint.light":"Светлая тема", "set.hint.theme":"Сменить тему",
+    "set.hint.lang":"Сменить язык", "set.hint.settings":"Настройки", "set.hint.random":"Случайный фон",
+    "set.hint.zoomout":"Уменьшить", "set.hint.zoomin":"Увеличить", "set.hint.zoomreset":"Сбросить масштаб",
+    "toast.bg":"Фон рандомизирован", "nav.graph":"Граф фактов",
+    "search.ph":"Поиск по смыслу…", "btn.new":"Факт",
+    "set.theme":"Тема", "set.theme.sub":"Тёмная и светлая", "set.dark":"Тёмная", "set.light":"Светлая",
+    "set.ui":"Интерфейс", "set.hint.ui.current":"Текущий интерфейс — классика",
+    "set.lang":"Язык", "set.lang.sub":"Весь интерфейс", "set.zoom":"Масштаб",
+    "set.zoom.sub":"Интерфейс и шрифт · до 250%",
+    "d.relevance":"РЕЛЕВАНТНОСТЬ", "d.tag":"Тег", "d.author":"Автор", "d.created":"Создан",
+    "d.id":"ID", "d.id.copy":"Скопировать полный ID", "d.coords":"Координаты",
+    "d.status":"Статус", "d.active":"активен", "d.superseded":"устарел",
+    "add.text":"Текст факта", "edit.title":"Редактирование факта", "add.title":"Новый факт",
+    "add.ph":"Текст факта…",
+    "btn.edit":"Редактировать", "btn.add":"Добавить", "btn.cancel":"Отмена",
+    "btn.save":"Сохранить", "btn.supersede":"Заменить новым", "btn.delete":"Удалить навсегда",
+    "tag.new":"Новый тег", "tag.newph":"Например: deploy-notes",
+    "author.ph":"Ваше имя",
+    "confirm.supersede":"Пометить факт устаревшим? Он скроется из поиска.",
+    "confirm.delete":"Удалить факт НАВСЕГДА? Это нельзя отменить.",
+    "t.saved":"Сохранено", "t.added":"Факт добавлен",
+    "t.superseded":"Факт помечен устаревшим", "t.deleted":"Удалено навсегда",
+    "list.empty":"Ничего не найдено — измени поиск или фильтр",
+    "bulk.selected":"выбрано", "bulk.setTag":"Сменить тег", "bulk.setAuthor":"Сменить автора",
+    "bulk.delete":"Удалить", "bulk.clear":"Снять", "bulk.updated":"Обновлено:",
+    "readonly":"Только чтение — запусти сервер с AMORAG_WEB_WRITABLE=1 (или AMORAG_WEB_TOKEN=свой-токен) для записи",
+    "loading":"Загрузка…", "err.prefix":"Ошибка"
+  },
+  en: {
+    "app.title":"AMORAG", "app.tagline":"agentic memory · archive of lore", "nav.all":"All facts", "nav.active":"Active",
+    "nav.old":"Outdated", "nav.untagged":"Untagged", "side.tags":"TAGS",
+    "side.authors":"AUTHORS", "side.agents":"Agents",
+    "side.filter.ph":"Find a tag or author…", "sort.count":"count", "sort.name":"name",
+    "sort.label":"Sort", "sort.date_desc":"By date (newest)", "sort.date_asc":"By date (oldest)",
+"sort.bytag":"By tag", "sort.byauthor":"By author", "sort.relevance":"By relevance",
+    "set.panel":"Fact panel width", "set.content":"Content width", "set.glow":"Background intensity",
+    "set.hint.dark":"Dark theme", "set.hint.light":"Light theme", "set.hint.theme":"Toggle theme",
+    "set.hint.lang":"Toggle language", "set.hint.settings":"Settings", "set.hint.random":"Random background",
+    "set.hint.zoomout":"Zoom out", "set.hint.zoomin":"Zoom in", "set.hint.zoomreset":"Reset zoom",
+    "toast.bg":"Background randomized", "nav.graph":"Fact graph",
+    "search.ph":"Search by meaning…", "btn.new":"Fact",
+    "set.theme":"Theme", "set.theme.sub":"Dark and light", "set.dark":"Dark", "set.light":"Light",
+    "set.lang":"Language", "set.lang.sub":"Whole interface", "set.zoom":"Zoom",
+    "set.zoom.sub":"Interface and font · up to 250%",
+    "d.relevance":"RELEVANCE", "d.tag":"Tag", "d.author":"Author", "d.created":"Created",
+    "d.id":"ID", "d.id.copy":"Copy full ID", "d.coords":"Coordinates",
+    "d.status":"Status", "d.active":"active", "d.superseded":"outdated",
+    "add.text":"Fact text", "edit.title":"Edit fact", "add.title":"New fact",
+    "add.ph":"Fact text…",
+    "btn.edit":"Edit", "btn.add":"Add", "btn.cancel":"Cancel",
+    "btn.save":"Save", "btn.supersede":"Replace with new", "btn.delete":"Delete forever",
+    "tag.new":"New tag", "tag.newph":"E.g.: deploy-notes",
+    "author.ph":"Your name",
+    "confirm.supersede":"Mark this fact outdated? It will be hidden from search.",
+    "confirm.delete":"Delete this fact FOREVER? This cannot be undone.",
+    "t.saved":"Saved", "t.added":"Fact added",
+    "t.superseded":"Fact marked outdated", "t.deleted":"Deleted forever",
+    "list.empty":"Nothing found — change search or filter",
+    "bulk.selected":"selected", "bulk.setTag":"Set tag", "bulk.setAuthor":"Set author",
+    "bulk.delete":"Delete", "bulk.clear":"Clear", "bulk.updated":"Updated:",
+    "readonly":"Read-only — start the server with AMORAG_WEB_WRITABLE=1 (or AMORAG_WEB_TOKEN=your-token) to enable writing",
+    "loading":"Loading…", "err.prefix":"Error"
+  }
+};
+let LANG = "ru";
+const t = k => I18N[LANG][k] ?? k;
+
+/* ── СОСТОЯНИЕ ── */
+const Z = ["z1","z2","z3","z4","z5","z6","z7","z8"];
+const ZP = { z1:"90%", z2:"100%", z3:"115%", z4:"130%", z5:"150%", z6:"180%", z7:"215%", z8:"250%" };
+let zi = 1;
+let FACTS = [];          /* текущая страница с сервера */
+let META = null;
+let curId = null;
+let pendingSelect = null;        /* id выбранного факта */
+let lastRows = [];       /* uid-строки видимых карточек для стрелок */
+let navFilter = "active";
+let tagFilter = null, authorFilter = null;
+let query = "";
+let mode = "view";       /* view | edit | add */
+let draftText = "", draftTag = "", draftNewTagMode = false, draftNewTag = "";
+let draftTags = ["manual"];
+let draftAuthor = localStorage.getItem("amorag.author") || "";
+let readonlyMode = false;
+const AUTHOR_RULES_SERVER = () => (META && META.author_rules) || "";
+
+const $ = s => document.querySelector(s);
+function icons() { if (window.lucide) lucide.createIcons(); }
+const list = $("#list"), det = $("#detail");
+
+/* ── API ── */
+async function api(path, opts = {}) {
+  const headers = Object.assign({"Content-Type": "application/json"}, opts.headers || {});
+  const tok = sessionStorage.getItem("amorag.token");
+  if (tok) headers["X-Web-Token"] = tok;
+  const r = await fetch(path, Object.assign({}, opts, {headers}));
+  if (r.status === 401) {
+    const tok2 = prompt(t("err.prefix") + " 401: X-Web-Token");
+    if (tok2) { sessionStorage.setItem("amorag.token", tok2); return api(path, opts); }
+    throw new Error("401");
+  }
+  if (!r.ok) {
+    let msg = `${r.status}`;
+    try { msg = (await r.json()).detail || msg; } catch (e) {}
+    const err = new Error(msg); err.status = r.status; throw err;
+  }
+  return r.json();
+}
+
+async function loadMeta() {
+  META = await api("/api/meta");
+  readonlyMode = !!META.readonly;
+  buildTagHues();
+  $("#stQdrant").textContent = META.qdrant || "—";
+  $("#stCollection").textContent = META.collection || "—";
+  $("#stAgents").textContent = Object.keys(META.authors || {}).length;
+  $("#sideVersion").textContent = "Lord of the Lore · v" + (META.version || "");
+  updateCounts();
+}
+
+let sortMode = "date_desc";
+async function loadFacts() {
+  const params = new URLSearchParams({status: navFilter, sort: sortMode, limit: "200"});
+  if (query) params.set("q", query);
+  if (tagFilter) params.set("tag", tagFilter);
+  if (authorFilter) params.set("author", authorFilter);
+  const data = await api("/api/facts?" + params.toString());
+  FACTS = data.items;
+}
+
+async function refresh() {
+  list.innerHTML = `<div style="padding:2em;color:var(--dim);text-align:center">${t("loading")}</div>`;
+  try {
+    await Promise.all([loadMeta(), loadFacts()]);
+  } catch (e) { toast(t("err.prefix") + ": " + e.message); }
+  render();
+  if (pendingSelect) {
+    if (lastRows.includes(pendingSelect)) { selectFact(pendingSelect); scrollSel(); }
+    pendingSelect = null;
+  }
+}
+
+/* ── РЕНДЕР ── */
+function esc(s) { return (s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function render(saveScroll = false) {
+  const savedTop = saveScroll ? list.scrollTop : 0;
+  list.innerHTML = "";
+  lastRows = [];
+  if (!FACTS.length) {
+    list.innerHTML = `<div style="padding:2em 1em;color:var(--dim);text-align:center;font-size:.95em">${t("list.empty")}</div>`;
+  }
+  FACTS.forEach((f, idx) => {
+    lastRows.push(f.id);
+    const d = document.createElement("div");
+    d.className = "fact" + (f.id === curId ? " sel" : "");
+    const hasScore = f.score != null && !!query;
+    const chk = `<input type="checkbox" class="fact-check" data-fid="${esc(f.id)}" data-idx="${idx}" ${selected.has(f.id) ? "checked" : ""}>`;
+    if (!hasScore) d.className += " no-score";
+    const scoreHtml = hasScore ? `<div class="score">${f.score.toFixed(2)}<small>SCORE</small></div>` : "";
+    d.innerHTML = `
+      ${chk}
+      ${scoreHtml}
+      <div><div class="ftext ${f.superseded ? "dead" : ""}">${esc(f.text.slice(0, 280))}${f.text.length > 280 ? "…" : ""}</div>
+      <div class="fmeta">${(f.tags && f.tags.length ? f.tags : (f.tag ? [f.tag] : [])).map(x =>
+        `<span class="tag" style="${tagStyle(x)}">${esc(x)}</span>`).join(" ")}
+      ${f.agent ? `<span class="who">@${esc(f.agent)}</span>` : ""}
+      <span class="who">${esc((f.created_at || "").slice(0, 10) || "—")}</span>
+      <span class="fid" title="${esc(f.id)}" data-copy="${esc(f.id)}">${esc(f.short_id || (f.id || "").slice(0, 8))}</span>${f.coords ? `<span class="fcoord">x ${f.coords.x} · y ${f.coords.y}</span>` : ""}</div></div>`;
+    d.dataset.id = f.id;
+    d.onclick = () => selectFact(f.id);
+    d.ondblclick = () => { curId = f.id; openEdit(); showPanel(); focusEditor(); };
+    const chkEl = d.querySelector(".fact-check");
+    if (chkEl) chkEl.onclick = (ev) => {
+      ev.stopPropagation();
+      toggleSelect(chkEl.dataset.fid, chkEl.checked, ev.shiftKey, Number(chkEl.dataset.idx));
+    };
+    const cpEl = d.querySelector(".fid[data-copy]");
+    if (cpEl) cpEl.onclick = (ev) => {
+      ev.stopPropagation();
+      if (navigator.clipboard) navigator.clipboard.writeText(cpEl.dataset.copy);
+    };
+    list.appendChild(d);
+  });
+  document.querySelectorAll("#navGroup .nav-btn").forEach(b =>
+    b.classList.toggle("on", b.dataset.f === navFilter));
+  document.querySelectorAll("#tagGroup .nav-btn").forEach(b =>
+    b.classList.toggle("on", b.dataset.t === tagFilter));
+  document.querySelectorAll("#authorGroup .nav-btn").forEach(b =>
+    b.classList.toggle("on", b.dataset.a === authorFilter));
+  if (FACTS.length && curId && !FACTS.some(f => f.id === curId)) { curId = FACTS[0].id; }
+  if (!curId && FACTS.length) { curId = FACTS[0].id; }
+  detail();
+  applyCollapse();
+  icons();
+  if (saveScroll) list.scrollTop = savedTop;
+  scrollSel();
+}
+
+let sortModes = { tags: "count", authors: "count" };
+try { Object.assign(sortModes, JSON.parse(localStorage.getItem("amorag.sort") || "{}")); } catch (e) {}
+let collapsed = { tags: true, authors: true };
+try { Object.assign(collapsed, JSON.parse(localStorage.getItem("amorag.collapsed") || "{}")); } catch (e) {}
+function toggleCollapse(section) {
+  collapsed[section] = !collapsed[section];
+  localStorage.setItem("amorag.collapsed", JSON.stringify(collapsed));
+  applyCollapse();
+}
+function applyCollapse() {
+  for (const [sec, group, arrowId] of [["tags", "tagGroup", "tagArrow"], ["authors", "authorGroup", "authorArrow"]]) {
+    const folded = collapsed[sec];
+    const g = document.getElementById(group);
+    /* свёрнутая секция прячет все пункты, КРОМЕ выбранного фильтра */
+    g.querySelectorAll(".nav-btn").forEach(b => {
+      b.style.display = (!folded || b.classList.contains("on")) ? "" : "none";
+    });
+    document.getElementById(sec === "tags" ? "tagSort" : "authorSort").closest(".sec-head").classList.toggle("expanded", !folded);
+  }
+}
+let filterQuery = "";
+function toggleSort(section) {
+  sortModes[section] = sortModes[section] === "count" ? "name" : "count";
+  localStorage.setItem("amorag.sort", JSON.stringify(sortModes));
+  updateCounts();
+}
+function sortEntries(entries, section) {
+  if (sortModes[section] === "name") entries.sort((a, b) => a[0].localeCompare(b[0]));
+  else entries.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return entries.filter(([name]) => !filterQuery || name.toLowerCase().includes(filterQuery));
+}
+function updateCounts() {
+  if (!META) return;
+  const c = META.counts || {};
+  const setCnt = (sel, n) => { const el = document.querySelector(sel + " .cnt"); if (el) el.textContent = n; };
+  setCnt('#navGroup [data-f="all"]', c.all ?? 0);
+  setCnt('#navGroup [data-f="active"]', c.active ?? 0);
+  setCnt('#navGroup [data-f="old"]', c.old ?? 0);
+  setCnt('#navGroup [data-f="untagged"]', c.untagged ?? 0);
+  const tagEntries = sortEntries(Object.entries(META.tags || {}), "tags");
+  const authorEntries = sortEntries(Object.entries(META.authors || {}), "authors");
+  $("#tagGroup").innerHTML = tagEntries.map(([tag, n]) =>
+    `<div class="nav-btn" data-t="${esc(tag)}"><span class="tag" style="${tagStyle(tag)}">${esc(tag)}</span><span class="cnt">${n}</span></div>`).join("")
+    || `<div style="font-size:.85em;color:var(--dim);padding:.3em .7em">—</div>`;
+  $("#authorGroup").innerHTML = authorEntries.map(([a, n]) =>
+    `<div class="nav-btn" data-a="${esc(a)}"><span>@${esc(a)}</span><span class="cnt">${n}</span></div>`).join("")
+    || `<div style="font-size:.85em;color:var(--dim);padding:.3em .7em">—</div>`;
+  const label = s => sortModes[s] === "count" ? t("sort.count") : t("sort.name");
+  document.querySelector("#tagSort").lastElementChild.textContent = label("tags");
+  document.querySelector("#authorSort").lastElementChild.textContent = label("authors");
+  applyCollapse();
+  bindFilterClicks();
+}
+
+function bindFilterClicks() {
+  document.querySelectorAll("#tagGroup .nav-btn").forEach(b => {
+    b.onclick = () => { tagFilter = (tagFilter === b.dataset.t) ? null : b.dataset.t; closeSidebar(); refresh(); };
+  });
+  document.querySelectorAll("#authorGroup .nav-btn").forEach(b => {
+    b.onclick = () => { authorFilter = (authorFilter === b.dataset.a) ? null : b.dataset.a; closeSidebar(); refresh(); };
+  });
+}
+
+function current() { return FACTS.find(f => f.id === curId); }
+
+/* ── ПАНЕЛЬ ДЕТАЛИ ── */
+const allTags = () => [...new Set(["manual", ...Object.keys((META && META.tags) || {})])];
+/* Палитра: 11 визуально различимых оттенков (шаг ~33°). Известным тегам — фиксированный.
+   Повтор оттенка разрешён, но с другой светлотой (--l), чтобы цвета не выглядели одинаковыми. */
+const TAG_HUE = { env: 140, gotcha: 50, release: 355, preference: 268, manual: 210 };
+const TAG_SPECTRUM = [0, 33, 58, 92, 140, 172, 205, 235, 268, 300, 330];
+let TAG_HUES = {};
+function buildTagHues() {
+  const names = Object.keys((META && META.tags) || {}).sort();
+  const used = {};
+  TAG_HUES = {};
+  // известные теги занимают свой оттенок в спектре заранее
+  Object.values(TAG_HUE).forEach(h => {
+    const idx = TAG_SPECTRUM.indexOf(h);
+    if (idx >= 0) used[idx] = 1;
+  });
+  names.forEach(name => {
+    if (TAG_HUE[name] != null) { TAG_HUES[name] = { h: TAG_HUE[name], l: 70 }; return; }
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    let idx = h % TAG_SPECTRUM.length;
+    let tries = 0;
+    while (used[idx] && tries < TAG_SPECTRUM.length) { idx = (idx + 1) % TAG_SPECTRUM.length; tries++; }
+    used[idx] = (used[idx] || 0) + 1;
+    TAG_HUES[name] = { h: TAG_SPECTRUM[idx], l: used[idx] > 1 ? 56 : 70 };
+  });
+}
+function perceivedL(hue) {
+  /* светота текста под восприятие: жёлтый/салатовый темнее, синие/фиолет светлее */
+  if (hue < 70 || hue > 340) return 62;
+  if (hue < 160) return 66;
+  return 72;
+}
+function tagStyle(tag) {
+  const v = TAG_HUES[tag];
+  if (!v) return "--h:220";
+  const l = v.l === 70 ? perceivedL(v.h) : v.l - 12;
+  return `--h:${v.h};--l:${l}%`;
+}
+function tagChips() {
+  return `<div class="tag-row" style="flex-wrap:wrap">
+    ${draftTags.map(x => `<span class="tag" style="${tagStyle(x)}">${esc(x)}
+      <span class="draft-tag-x" data-tag="${esc(x)}" style="cursor:pointer;opacity:.65">✕</span></span>`).join(" ")}
+  </div>`;
+}
+function tagPicker(cur) {
+  const tags = [...new Set([...allTags(), ...draftTags])].filter(x => !draftTags.includes(x));
+  if (draftNewTagMode) {
+    return `${tagChips()}
+    <div class="tag-row">
+      <input class="control" id="newTagInput" placeholder="${t("tag.newph")}"
+        oninput="draftNewTag = this.value" value="${esc(draftNewTag)}">
+      <button class="ghost" onclick="addDraftTag()">✓</button>
+      <button class="ghost" onclick="draftNewTagMode = false; detail()">✕</button>
+    </div>`;
+  }
+  return `${tagChips()}
+  <div class="tag-row">
+    <select class="control" onchange="addDraftTag(this.value)">
+      <option value="">+ добавить тег…</option>
+      ${tags.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}
+    </select>
+    <button class="ghost" onclick="draftNewTag = ''; draftNewTagMode = true; detail()">+ ${t("tag.new")}</button>
+  </div>`;
+}
+function addDraftTag(v) {
+  const val = (typeof v === "string") ? v : draftNewTag;
+  const s = (val || "").trim();
+  if (s && !draftTags.includes(s)) draftTags.push(s);
+  draftNewTag = ""; draftNewTagMode = false;
+  detail();
+}
+function removeDraftTag(x) {
+  draftTags = draftTags.filter(y => y !== x);
+  if (!draftTags.length) draftTags = ["manual"];
+  detail();
+}
+
+function detail() {
+  if (mode === "view") setEditing(false);
+  const f = current();
+  if (!f) { det.innerHTML = `<div class="d-title">${readonlyMode ? t("readonly") : ""}</div>`; return; }
+
+  if (mode === "add") {
+    det.innerHTML = `
+      <div class="panel-top"><div class="d-title form-title">${t("add.title")}</div>
+        <button class="sw close-panel" onclick="closePanel()"><i data-lucide="x"></i></button></div>
+      <div class="field"><div class="k">${t("add.text")}</div>
+        <textarea class="control" id="addText" placeholder="${t("add.ph")}">${esc(draftText)}</textarea></div>
+      <div class="field"><div class="k">${t("d.tag")}</div>${tagPicker(draftTag)}</div>
+      <div class="field"><div class="k">${t("d.author")}</div>
+        <input class="control" id="authorInput" placeholder="${t("author.ph")}" value="${esc(draftAuthor)}">
+        <div style="font-size:.76em; color:var(--dim); line-height:1.5">${esc(AUTHOR_RULES_SERVER())}</div></div>
+      <div class="actions">
+        <button class="btn primary" onclick="submitAdd()"><i data-lucide="check"></i><span>${t("btn.add")}</span></button>
+        <button class="btn" onclick="openView()">${t("btn.cancel")}</button>
+      </div>`;
+    icons();
+    return;
+  }
+
+  if (mode === "edit") {
+    det.innerHTML = `
+      <div class="panel-top"><div class="d-title">${t("edit.title")}</div>
+        <button class="sw close-panel" onclick="closePanel()"><i data-lucide="x"></i></button></div>
+
+      <div class="field"><div class="k">${t("add.text")}</div>
+        <textarea class="control" id="editText">${esc(draftText)}</textarea></div>
+      <div class="field"><div class="k">${t("d.tag")}</div>${tagPicker(draftTag)}</div>
+      <div class="field"><div class="k">${t("d.author")}</div>
+        <input class="control" id="editAuthor" placeholder="${t("author.ph")}" value="${esc(editAuthor)}">
+        <div style="font-size:.76em; color:var(--dim); line-height:1.5">${esc(AUTHOR_RULES_SERVER())}</div></div>
+      <div class="field"><div class="k">${t("d.created")}</div>
+        <div class="v" style="font-family:'SF Mono',Menlo,monospace">${esc((f.created_at || "").slice(0, 10))}</div></div>
+      <div class="actions">
+        <button class="btn primary" onclick="submitEdit()"><i data-lucide="save"></i><span>${t("btn.save")}</span></button>
+        <button class="btn" onclick="openView()">${t("btn.cancel")}</button>
+      </div>`;
+    icons();
+    return;
+  }
+
+  /* ── ПРОСМОТР ── */
+  const hasScore = f.score != null && !!query;
+  const scoreBlock = hasScore
+    ? `<div class="d-title">${t("d.relevance")}</div><div class="d-score">${f.score.toFixed(2)}</div>`
+    : "";
+  det.innerHTML = `
+    <div class="panel-top">${hasScore
+      ? `<div class="d-title">${t("d.relevance")}</div>`
+      : `<div class="d-title">${esc(f.tag ? f.tag.toUpperCase() : t("app.title"))}</div>`}
+      <button class="sw close-panel" onclick="closePanel()"><i data-lucide="x"></i></button></div>
+    ${scoreBlock}
+    <div class="ftext" style="background:var(--bg); border:1px solid var(--border);
+      border-radius:.7em; padding:.95em 1em; line-height:1.7; font-size:1.1em;
+      white-space:pre-wrap; overflow-wrap:break-word">${esc(f.text)}</div>
+    <div class="d-grid">
+      <div><div class="k">${t("d.tag")}</div><div class="v">${(f.tags && f.tags.length ? f.tags : (f.tag ? [f.tag] : [])).map(x =>
+        `<span class="tag" style="${tagStyle(x)}">${esc(x)}</span>`).join(" ") || "—"}</div></div>
+      <div><div class="k">${t("d.author")}</div><div class="v">${f.agent ? "@" + esc(f.agent) : "—"}</div></div>
+      <div><div class="k">${t("d.created")}</div><div class="v">${esc((f.created_at || "").slice(0, 10))}</div></div>
+      <div><div class="k">${t("d.status")}</div><div class="v">${f.superseded ? t("d.superseded") : t("d.active")}</div></div>
+      <div><div class="k">${t("d.id")}</div><div class="v fid detail-copy" style="cursor:copy" title="${t("d.id.copy")}"
+        data-copy="${esc(f.id)}">${esc(f.short_id || f.id.slice(0, 8))}</div></div>
+      <div><div class="k">${t("d.coords")}</div><div class="v">${f.coords ? `x ${f.coords.x} · y ${f.coords.y}` : "—"}</div></div>
+    </div>
+    ${readonlyMode ? "" : `
+    <div class="actions">
+      <button class="btn primary" onclick="openEdit()"><i data-lucide="pencil"></i><span>${t("btn.edit")}</span></button>
+      <button class="btn warn" onclick="doSupersede()"><i data-lucide="replace"></i><span>${t("btn.supersede")}</span></button>
+      <button class="btn danger" onclick="doDelete()"><i data-lucide="trash-2"></i><span>${t("btn.delete")}</span></button>
+    </div>`}`;
+  icons();
+}
+
+/* ── ДЕЙСТВИЯ ── */
+function openView() { mode = "view"; draftNewTagMode = false; detail(); }
+let editAuthor = "";
+function openEdit() {
+  const f = current(); if (!f) return;
+  mode = "edit"; draftText = f.text; draftTag = f.tag; draftNewTagMode = false;
+  draftTags = (f.tags && f.tags.length ? f.tags.slice() : (f.tag ? [f.tag] : ["manual"]));
+  editAuthor = f.agent || ""; draftAuthor = editAuthor;
+  setEditing(true); detail(); focusEditor();
+}
+function openAdd() {
+  if (readonlyMode) { toast(t("readonly")); return; }
+  mode = "add"; draftText = ""; draftTags = ["manual"]; draftNewTagMode = false;
+  setEditing(true); detail(); focusEditor(); showPanel();
+}
+function setEditing(on) {
+  $("#overlay").classList.toggle("on", on);
+  document.body.classList.toggle("editing", on);
+}
+function focusEditor() {
+  const el = document.getElementById(mode === "add" ? "addText" : "editText");
+  if (!el) return;
+  el.focus();
+  autoGrow(el);
+  el.setSelectionRange(el.value.length, el.value.length);
+}
+function autoGrow(el) {
+  /* поле растёт по содержимому, максимум — половина высоты панели */
+  el.style.height = "auto";
+  const max = Math.round(window.innerHeight * 0.45);
+  el.style.height = Math.min(el.scrollHeight, max) + "px";
+  el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+}
+document.addEventListener("input", e => {
+  if (e.target.id === "editText" || e.target.id === "addText") autoGrow(e.target);
+});
+async function submitAdd() {
+  const text = $("#addText").value.trim();
+  const author = $("#authorInput").value.trim();
+  if (!text) { toast(t("add.ph")); return; }
+  if (!author) { toast(AUTHOR_RULES_SERVER()); return; }
+  localStorage.setItem("amorag.author", author);
+  try {
+    const r = await api("/api/facts", {method: "POST", body: JSON.stringify({text, tags: draftTags, author})});
+    curId = r.id; toast(t("t.added")); openView(); await refresh();
+  } catch (e) { toast(e.message); }
+}
+async function submitEdit() {
+  const f = current(); if (!f) return;
+  const text = $("#editText").value.trim();
+  if (!text) { toast(t("add.ph")); return; }
+  const author = ($("#editAuthor") ? $("#editAuthor").value : editAuthor).trim();
+  if (!author) { toast(AUTHOR_RULES_SERVER()); return; }
+  if (author !== editAuthor) localStorage.setItem("amorag.author", author);
+  try {
+    await api(`/api/facts/${f.id}`, {method: "PUT", body: JSON.stringify({text, tags: draftTags, author})});
+    toast(t("t.saved")); openView(); await refresh();
+  } catch (e) { toast(e.message); }
+}
+async function doSupersede() {
+  const f = current(); if (!f) return;
+  if (!confirm(t("confirm.supersede"))) return;
+  try {
+    await api(`/api/facts/${f.id}/supersede`, {method: "POST", body: JSON.stringify({})});
+    toast(t("t.superseded")); openView(); await refresh();
+  } catch (e) { toast(e.message); }
+}
+async function doDelete() {
+  const f = current(); if (!f) return;
+  if (!confirm(t("confirm.delete"))) return;
+  try {
+    await api(`/api/facts/${f.id}`, {method: "DELETE"});
+    toast(t("t.deleted")); curId = null; openView(); await refresh();
+  } catch (e) { toast(e.message); }
+}
+
+/* ── ФИЛЬТРЫ / ПОИСК ── */
+document.querySelectorAll("#navGroup .nav-btn").forEach(b => {
+  b.onclick = () => { navFilter = b.dataset.f; curId = null; closeSidebar(); refresh(); };
+});
+
+$("#sortSel").addEventListener("change", e => {
+  sortMode = e.target.value;
+  localStorage.setItem("amorag.sortmode", sortMode);
+  refresh();
+});
+
+$("#filterSearch").addEventListener("input", e => {
+  filterQuery = e.target.value.toLowerCase();
+  updateCounts();
+});
+
+let qTimer = null;
+$("#q").addEventListener("input", e => {
+  query = e.target.value;
+  clearTimeout(qTimer);
+  qTimer = setTimeout(refresh, 300);
+});
+
+/* ── КЛАВИАТУРА ── */
+document.addEventListener("keydown", e => {
+  const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (mode === "edit" || mode === "add") {
+    if (e.key.toLowerCase() === "s" && e.ctrlKey) {
+      e.preventDefault();
+      (mode === "add" ? submitAdd() : submitEdit());
+      return;
+    }
+    if (e.key.toLowerCase() === "s" && e.metaKey) { e.preventDefault(); return; }
+    if (e.key === "Escape") { openView(); return; }
+    return;
+  }
+  if (e.key === "Escape") { $("#settings").classList.remove("open"); closeSidebar(); closePanel();
+    if (selected.size) { clearSelection(); } return; }
+  if (inField || !lastRows.length) return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    if (selected.size) { bulkDelete(); e.preventDefault(); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+    lastRows.forEach(id => selected.add(id));
+    updateBulkBar(); render(); e.preventDefault();
+    return;
+  }
+  const pos = lastRows.indexOf(curId);
+  if (e.key === "ArrowDown" && pos < lastRows.length - 1) {
+    mode = "view"; curId = lastRows[pos + 1];
+    document.querySelectorAll("#list .fact.sel").forEach(x => x.classList.remove("sel"));
+    const el = [...document.querySelectorAll("#list .fact")].find(x => x.dataset.id === curId);
+    if (el) el.classList.add("sel");
+    detail(); showPanel(); scrollSel(); e.preventDefault();
+  }
+  if (e.key === "ArrowUp" && pos > 0) {
+    mode = "view"; curId = lastRows[pos - 1];
+    document.querySelectorAll("#list .fact.sel").forEach(x => x.classList.remove("sel"));
+    const el = [...document.querySelectorAll("#list .fact")].find(x => x.dataset.id === curId);
+    if (el) el.classList.add("sel");
+    detail(); showPanel(); scrollSel(); e.preventDefault();
+  }
+  if (e.key === "Enter") { openEdit(); showPanel(); focusEditor(); e.preventDefault(); }
+});
+
+function selectFact(id) {
+  curId = id; mode = "view";
+  document.querySelectorAll("#list .fact.sel").forEach(x => x.classList.remove("sel"));
+  const el = [...document.querySelectorAll("#list .fact")].find(x => x.dataset.id === id);
+  if (el) el.classList.add("sel");
+  detail();
+  showPanel();
+}
+
+function scrollSel() {
+  const el = document.querySelector("#list .fact.sel");
+  if (!el) return;
+  const lc = el.closest("#list").getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  /* прокрутка только если карточка вне видимой области списка */
+  if (r.top < lc.top || r.bottom > lc.bottom) el.scrollIntoView({block: "nearest"});
+}
+
+/* ── МОБИЛЬНЫЙ ── */
+/* ── МУЛЬТИВЫДЕЛЕНИЕ ── */
+const selected = new Set();
+let selectAnchor = null;   /* индекс последнего одиночного клика по чекбоксу */
+function toggleSelect(id, on, shift = false, idx = null) {
+  if (shift && selectAnchor != null && idx != null) {
+    /* Shift+клик: выделить диапазон от якоря до текущего состоянием целевого чекбокса */
+    const [lo, hi] = selectAnchor < idx ? [selectAnchor, idx] : [idx, selectAnchor];
+    for (let i = lo; i <= hi; i++) {
+      const uid = lastRows[i];
+      if (!uid) continue;
+      if (on) selected.add(uid); else selected.delete(uid);
+    }
+  } else {
+    if (on) selected.add(id); else selected.delete(id);
+    selectAnchor = idx;
+  }
+  updateBulkBar(); render();
+}
+function clearSelection() { selected.clear(); updateBulkBar(); render(); }
+function updateBulkBar() {
+  const bar = $("#bulkBar");
+  bar.style.display = selected.size ? "flex" : "none";
+  $("#bulkN").textContent = selected.size;
+  const sel = $("#bulkTagSel");
+  const cur = sel.value;
+  const tags = [...new Set(["manual", ...Object.keys((META && META.tags) || {})])];
+  sel.innerHTML = tags.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  if (tags.includes(cur)) sel.value = cur;
+}
+async function bulkApplyTag() {
+  const tag = $("#bulkTagSel").value;
+  try { const r = await api("/api/facts/bulk-tag", {method: "POST", body: JSON.stringify({ids: [...selected], tag})});
+    toast(t("bulk.updated") + " " + r.updated); await refresh(); } catch (e) { toast(e.message); }
+}
+async function bulkApplyAuthor() {
+  const author = $("#bulkAuthorInp").value.trim();
+  try { const r = await api("/api/facts/bulk-author", {method: "POST", body: JSON.stringify({ids: [...selected], author})});
+    toast(t("bulk.updated") + " " + r.updated); localStorage.setItem("amorag.author", author); await refresh(); }
+  catch (e) { toast(e.message); }
+}
+async function bulkDelete() {
+  if (!selected.size) return;
+  if (!confirm(t("confirm.delete") + " (" + selected.size + ")")) return;
+  try { const r = await api("/api/facts/bulk-delete", {method: "POST", body: JSON.stringify({ids: [...selected]})});
+    toast(t("t.deleted") + " " + r.deleted); selected.clear(); curId = null; await refresh(); }
+  catch (e) { toast(e.message); }
+}
+
+const isMobile = () => matchMedia("(max-width: 900px)").matches;
+const sidebarEl = document.querySelector("body > aside:not(.detail)");
+const panelEl = document.querySelector("aside.detail");
+function toggleSidebar() { sidebarEl.classList.toggle("open"); }
+function closeSidebar() { sidebarEl.classList.remove("open"); }
+function closePanel() { panelEl.classList.remove("show"); }
+function showPanel() { if (isMobile()) panelEl.classList.add("show"); }
+
+/* ── ТЕМА / ЯЗЫК / МАСШТАБ ── */
+function setTheme(v) {
+  document.body.dataset.theme = v;
+  $("#themeBtn").innerHTML = `<i data-lucide="${v === "dark" ? "moon" : "sun"}"></i>`;
+  icons();
+  syncSeg("segTheme", v);
+  localStorage.setItem("amorag.theme", v);
+}
+function toggleTheme() { setTheme(document.body.dataset.theme === "dark" ? "light" : "dark"); }
+function setLang(v) {
+  LANG = v; $("#langBtn").textContent = v.toUpperCase();
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.documentElement.lang = v;
+  syncSeg("segLang", v);
+  localStorage.setItem("amorag.lang", v);
+  detail();
+}
+function toggleLang() { setLang(LANG === "ru" ? "en" : "ru"); }
+function rangeFill(el) {
+  if (!el.isConnected || el.clientWidth === 0) {
+    /* панель настроек закрыта (clientWidth 0): запомним и пересчитаем при открытии */
+    el.dataset.fillPending = "1";
+    return;
+  }
+  delete el.dataset.fillPending;
+  const p = (el.value - el.min) / (el.max - el.min) * 100;
+  /* фактический размер бегунка: 1.3em от шрифта элемента (см. CSS .amorag-range thumb) */
+  const thumb = parseFloat(getComputedStyle(el).fontSize) * 1.3;
+  const px = (p / 100) * (el.clientWidth - thumb) + thumb / 2;
+  el.style.setProperty("--fill", px + "px");
+}
+
+function rangeFillAll() {
+  ["rngContent", "rngPanel", "rngGlow"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) rangeFill(el);
+  });
+}
+window.addEventListener("resize", rangeFillAll);
+function setContentW(px) {
+  document.body.style.setProperty("--content-w", px + "px");
+  document.getElementById("contentVal").textContent = px;
+  localStorage.setItem("amorag.contentw", px);
+  requestAnimationFrame(() => rangeFillAll());
+}
+function setPanelW(v) {
+  document.body.style.setProperty("--panel-w", v + "em");
+  document.getElementById("panelVal").textContent = v + "em";
+  localStorage.setItem("amorag.panelw", v);
+  rangeFill(document.getElementById("rngPanel"));
+  const s = document.getElementById("settings");
+  if (s.classList.contains("open")) { /* перепозиционировать у шестерёнки */ }
+}
+function setGlow(v) {
+  document.body.style.setProperty("--glow", v / 100);
+  localStorage.setItem("amorag.glow", v);
+  rangeFill(document.getElementById("rngGlow"));
+}
+function randomBg() {
+  /* рандомизация позиций/цветов неоновых пятен в пределах текущей темы */
+  const r = (a, b) => a + Math.random() * (b - a);
+  const h1 = Math.round(r(280, 340));   /* розово-пурпурный */
+  const h2 = Math.round(r(180, 220));   /* голубой */
+  const h3 = Math.round(r(240, 280));   /* фиолетовый */
+  const dark = document.body.dataset.theme !== "light";
+  const a1 = dark ? r(.26, .42) : r(.10, .18);
+  const a2 = dark ? r(.24, .40) : r(.09, .16);
+  const a3 = dark ? r(.18, .30) : r(.07, .14);
+  const neon =
+    `radial-gradient(${r(500, 950).toFixed(0)}px ${r(380, 560).toFixed(0)}px at ${r(2, 22).toFixed(0)}% ${r(-14, 8).toFixed(0)}%, hsla(${h1},95%,60%,${a1.toFixed(2)}), transparent 70%),
+     radial-gradient(${r(550, 1000).toFixed(0)}px ${r(400, 600).toFixed(0)}px at ${r(80, 99).toFixed(0)}% ${r(40, 98).toFixed(0)}%, hsla(${h2},95%,58%,${a2.toFixed(2)}), transparent 70%),
+     radial-gradient(${r(500, 900).toFixed(0)}px ${r(360, 540).toFixed(0)}px at ${r(15, 55).toFixed(0)}% ${r(102, 126).toFixed(0)}%, hsla(${h3},92%,62%,${a3.toFixed(2)}), transparent 65%),
+     radial-gradient(${r(420, 720).toFixed(0)}px ${r(320, 480).toFixed(0)}px at ${r(55, 90).toFixed(0)}% ${r(-16, 0).toFixed(0)}%, hsla(${h2},95%,64%,${(a3 * 0.6).toFixed(2)}), transparent 60%)`;
+  document.body.style.setProperty("--neon", neon + `,
+     linear-gradient(160deg, ${dark ? "#06070F 0%, #0B0E1C 55%, #06070F 100%" : "#ECEFF8 0%, #E0E5F3 55%, #ECEFF8 100%"})`);
+  toast(t("toast.bg"));
+}
+function zoomReset() {
+  zi = Math.max(1, Z.indexOf("z2"));   /* z2 = 100% */
+  if (zi < 1) zi = 1;
+  document.body.dataset.zoom = Z[zi];
+  $("#zoomVal").textContent = ZP[Z[zi]];
+  localStorage.setItem("amorag.zoom", String(zi));
+}
+
+/* ── хинты ── */
+(function () {
+  const pop = () => document.getElementById("hintPop");
+  let cur = null;
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest("[data-hint-i]");
+    if (!el || el === cur) return;
+    cur = el;
+    const p = pop();
+    p.textContent = t(el.dataset.hintI);
+    p.classList.add("show");
+    const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+    let x = r.left + r.width / 2 - pr.width / 2;
+    x = Math.max(8, Math.min(x, window.innerWidth - pr.width - 8));
+    p.style.left = x + "px";
+    p.style.top = (r.bottom + 8) + "px";
+  });
+  document.addEventListener("mouseout", e => {
+    const el = e.target.closest("[data-hint-i]");
+    if (!el) return;
+    cur = null;
+    pop().classList.remove("show");
+  });
+})();
+function zoom(dir) {
+  zi = Math.max(0, Math.min(Z.length - 1, zi + dir));
+  document.body.dataset.zoom = Z[zi];
+  $("#zoomVal").textContent = ZP[Z[zi]];
+  localStorage.setItem("amorag.zoom", String(zi));
+}
+function syncSeg(id, v) {
+  document.querySelectorAll(`#${id} div`).forEach(d => d.classList.toggle("on", d.dataset.v === v));
+}
+function toggleSettings(e) {
+  if (e) e.stopPropagation();
+  const s = $("#settings");
+  if (!s.classList.contains("open")) {
+    /* позиционируем под шестерёнкой, у правого края центральной колонки */
+    const btn = document.getElementById("setBtn").getBoundingClientRect();
+    s.style.right = Math.max(8, window.innerWidth - btn.right - 6) + "px";
+    s.style.top = (btn.bottom + 8) + "px";
+  }
+  s.classList.toggle("open");
+  if (s.classList.contains("open")) {
+    /* display none → block применён; заливка считается после layout (rAF) */
+    requestAnimationFrame(() => rangeFillAll());
+  }
+}
+document.addEventListener("click", e => {
+  const s = $("#settings");
+  if (s.classList.contains("open") && !s.contains(e.target) && e.target.id !== "setBtn")
+    s.classList.remove("open");
+});
+// C-01: данные фактов не живут в inline-обработчиках — делегированные клики
+document.addEventListener("click", e => {
+  const x = e.target.closest(".draft-tag-x");
+  if (x) { removeDraftTag(x.dataset.tag); return; }
+  const cp = e.target.closest(".detail-copy[data-copy]");
+  if (cp && navigator.clipboard) navigator.clipboard.writeText(cp.dataset.copy);
+});
+function toast(m) {
+  const el = $("#toast");
+  el.textContent = m; el.classList.add("show");
+  clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ── INIT ── */
+(function init() {
+  let th = "dark", lg = "ru";
+  try {
+    th = localStorage.getItem("amorag.theme") || "dark";
+    lg = localStorage.getItem("amorag.lang") || "ru";
+    const zv = parseInt(localStorage.getItem("amorag.zoom") || "1", 10);
+    document.body.dataset.zoom = Z[zv] || "z2"; zi = zv || 1;
+  } catch (e) {}
+  document.body.dataset.theme = th;
+  $("#zoomVal").textContent = ZP[Z[zi]];
+  setTheme(th);
+  setLang(lg);
+  syncSeg("segTheme", th);
+  document.body.style.removeProperty("--neon");
+  try {
+    const pw = localStorage.getItem("amorag.panelw");
+    if (pw) { document.getElementById("rngPanel").value = pw; setPanelW(pw); }
+    const cw = localStorage.getItem("amorag.contentw");
+    if (cw) { document.getElementById("rngContent").value = cw; setContentW(cw); }
+    const gl = localStorage.getItem("amorag.glow");
+    if (gl) { document.getElementById("rngGlow").value = gl; setGlow(gl); }
+  } catch (e) {}
+  try { sortMode = localStorage.getItem("amorag.sortmode") || "date_desc"; } catch (e) {}
+  if (location.hash.length > 1) { pendingSelect = location.hash.slice(1); }
+  const ss = document.getElementById("sortSel");
+  if ([...ss.options].some(o => o.value === sortMode)) ss.value = sortMode;
+  refresh();
+})();
+</script>
+<script>try{localStorage.setItem("amorag.ui","classic");}catch(e){}</script>
+</body>
+</html>

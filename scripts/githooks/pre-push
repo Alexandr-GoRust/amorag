@@ -1,0 +1,26 @@
+#!/bin/bash
+# pre-push: защита push AMORAG
+# - push в main напрямую запрещён (релизы только через release/vX.Y.Z → MR)
+# - gitleaks по всей истории перед выходом в origin (если сканер установлен)
+REMOTE="$1"
+URL="$2"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "✖ ЗАПРЕЩЕНО: push в main напрямую (remote=$REMOTE)."
+      echo "  Релизы: ветка release/vX.Y.Z → MR в main (CI ставит тег)."
+      exit 1
+      ;;
+  esac
+done
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --redact -v 2>/dev/null
+  if [ $? -ne 0 ]; then
+    echo "✖ gitleaks: секреты в истории. Push отклонён."
+    exit 1
+  fi
+fi
+
+exit 0

@@ -1,0 +1,15 @@
+# Codex — фрагмент для ~/.codex/config.toml. Приложение ChatGPT, Codex CLI и
+# расширение для IDE читают один этот файл. Если там уже есть другие серверы —
+# добавьте только две таблицы ниже. Другой способ — командой:
+#   codex mcp add amorag --env AMORAG_AGENT=codex -- <HOME>/.local/share/amorag/venv/bin/amorag-mcp
+# Замените <HOME> на домашний каталог: путь command должен быть абсолютным.
+
+[mcp_servers.amorag]
+command = "<HOME>/.local/share/amorag/venv/bin/amorag-mcp"
+args = []
+startup_timeout_sec = 60   # по умолчанию 10 — на нагруженной машине сервер может не успеть
+tool_timeout_sec = 180     # по умолчанию 60 — поиск по смыслу включает локальное встраивание
+
+[mcp_servers.amorag.env]
+PYTHONPATH = ""
+AMORAG_AGENT = "codex"

@@ -1,0 +1,66 @@
+# Непрерывная интеграция на GitHub: статические проверки, сборка пакета, чистая установка,
+# OpenAPI, чистота документации и скан известных уязвимостей зависимостей (pip-audit).
+# Набор тестов ниже идёт без Qdrant, Ollama и внешней сети; интеграционные тесты
+# требуют живой инфраструктуры и здесь не запускаются.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Установка
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,web,tg,mcp]" -c requirements-constraints.txt -q
+      - name: Обязательные проверки
+        run: |
+          python -m compileall -q src scripts integrations/hermes/plugin
+          # сбор всего набора (без запуска) ловит ошибки импорта
+          python -m pytest tests/ -q --collect-only >/dev/null
+          python -m pytest tests/test_version.py tests/test_security_gate.py tests/test_tg.py \
+            tests/test_no_proxy_loopback.py tests/test_auto_recall_plugin.py \
+            tests/test_installer.py tests/test_openapi_integrity.py tests/test_graph_layout.py \
+            tests/test_docs_integrity.py -q
+          pip check
+          bash scripts/check-doc-hygiene.sh .
+      - name: Сборка пакета и чистая установка
+        run: |
+          python -m pip install build -q
+          python -m build --sdist --wheel
+          python -m pip install dist/*.whl -q
+          python -c "import amorag; assert amorag.__version__"
+          python -m pip install openapi-spec-validator -q
+          openapi-spec-validator docs/openapi.yaml
+
+  # Скан известных уязвимостей (CVE) в зафиксированных зависимостях.
+  # Падает при любой известной уязвимости в установленном окружении.
+  dependency-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Установка зависимостей по constraints
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,web,tg,mcp]" -c requirements-constraints.txt -q
+      - name: Скан уязвимостей
+        run: |
+          # в окружении может быть предустановлен устаревший setuptools — это инструмент
+          # сборки, а не зависимость проекта; обновляем до исправленной версии до скана
+          python -m pip install -q --upgrade "setuptools>=84.1.0"
+          python -m pip install pip-audit -q
+          python -m pip_audit --skip-editable

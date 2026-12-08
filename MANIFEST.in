@@ -1,0 +1,6 @@
+include LICENSE
+include THIRD_PARTY_NOTICES.md
+include SECURITY.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include tests/browser/*.mjs
