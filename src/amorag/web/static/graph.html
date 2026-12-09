@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMORAG · Граф фактов</title>
+<style>
+  :root {
+    --bg: #0F0C07; --panel: #141009; --panel2: #1A1509; --border: #3A3223;
+    --fg: #EFE6D2; --muted: #A99877; --accent: #D2AC67; --accent2: #E0BE7C;
+    --shadow: 0 12px 32px rgba(0,0,0,.45);
+  }
+  body[data-theme="light"] {
+    --bg: #E9DFC5; --panel: #F2EAD4; --panel2: #E4D8B6; --border: #B9AA84;
+    --fg: #2B2418; --muted: #645B47;
+  }
+  /* классическая палитра (когда выбран интерфейс «классика») */
+  body[data-ui="classic"] {
+    --bg: #0B0E14; --panel: #11151D; --panel2: #161B25; --border: #2A3140;
+    --fg: #E8EAED; --muted: #9AA1B0; --accent: #7C8CF8; --accent2: #9BA6FF;
+  }
+  body[data-ui="classic"][data-theme="light"] {
+    --bg: #F6F7FA; --panel: #FFFFFF; --panel2: #F0F2F7; --border: #D3D7E2;
+    --fg: #1F2330; --muted: #7A8296; --accent: #4F63E6; --accent2: #4F63E6;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    --bg-fx:
+      radial-gradient(760px 520px at 8% 0%, rgba(210,172,103,.16), transparent 70%),
+      radial-gradient(860px 580px at 94% 82%, rgba(210,172,103,.10), transparent 70%),
+      radial-gradient(720px 480px at 50% 120%, rgba(201,106,90,.08), transparent 65%),
+      linear-gradient(160deg, #0F0C07 0%, #141009 55%, #0F0C07 100%);
+    background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  body[data-ui="classic"] {
+    --bg-fx:
+      radial-gradient(700px 480px at 6% 0%, rgba(255,45,149,.30), transparent 70%),
+      radial-gradient(820px 560px at 96% 78%, rgba(0,229,255,.28), transparent 70%),
+      radial-gradient(700px 460px at 50% 120%, rgba(124,92,255,.22), transparent 65%),
+      linear-gradient(160deg, #06070F 0%, #0B0E1C 55%, #06070F 100%);
+  }
+  body[data-ui="classic"][data-theme="light"] {
+    --bg-fx:
+      radial-gradient(700px 480px at 6% 0%, rgba(255,45,149,.10), transparent 70%),
+      radial-gradient(760px 500px at 94% 100%, rgba(0,180,216,.09), transparent 70%),
+      linear-gradient(160deg, #ECEFF8 0%, #E0E5F3 55%, #ECEFF8 100%);
+  }
+  body[data-theme="light"] {
+    --bg-fx:
+      radial-gradient(760px 520px at 8% 0%, rgba(210,172,103,.14), transparent 70%),
+      radial-gradient(760px 500px at 94% 100%, rgba(201,106,90,.06), transparent 70%),
+      linear-gradient(160deg, #E9DFC5 0%, #E4D8B6 55%, #E9DFC5 100%);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; opacity: var(--glow, 1);
+    background: var(--bg-fx);
+  }
+  body[data-theme="light"]::before {
+    background: var(--bg-fx);
+  }
+  .top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; gap: .9em; padding: 1.15em 1.6em;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    min-height: 4.2rem;
+  }
+  .top > * { flex: none; }
+  .top .head-txt { min-width: 0; }
+  .logo { width: 3.4rem; height: 3.4rem; border-radius: 50%; object-fit: cover; flex: none;
+    border: 1px solid var(--accent); }
+  .title { font-weight: 700; font-size: 1.32em; }
+  .sub { color: var(--muted); font-size: .86em; }
+  .spacer { flex: 1; }
+  .seg { display: flex; background: var(--panel2); border: 1px solid var(--border); border-radius: .65rem; overflow: hidden; flex: none; }
+  .seg > div { padding: .55em 1.05em; cursor: pointer; font-size: .82rem; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+  .seg > div.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+  .btn { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .65rem;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
+  .btn.txt { font-weight: 600; letter-spacing: .5px; font-size: .85rem; }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn { font-size: 1rem; }
+  .btn .lucide { width: 1.35rem; height: 1.35rem; }
+  canvas { display: block; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+
+  @media (max-width: 640px) {
+    /* два ряда: [лого, заголовок, кнопки] / [табы видов] */
+    .top { flex-wrap: wrap; row-gap: .45em; gap: .5em; padding: .5em .7em; }
+    .head-txt { flex: 1 1 auto; min-width: 0; }
+    .title { font-size: 1rem; }
+    .sub { font-size: .72rem; }
+    .logo { width: 2.6rem; height: 2.6rem; }
+    .seg { order: 10; flex: 1 1 100%; justify-content: center; }
+    .seg > div { padding: .45em .8em; font-size: .82rem; }
+    .zoombox { bottom: 4.2rem; }
+  }
+  .hint-pop {
+    position: fixed; z-index: 50; pointer-events: none;
+    background: var(--panel2); color: var(--fg); border: 1px solid var(--accent);
+    border-radius: .7em; padding: .7em .9em; box-shadow: var(--shadow);
+    max-width: 340px; line-height: 1.45; font-size: .87em;
+    opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s;
+  }
+  .hint-pop.show { opacity: 1; transform: translateY(0); }
+  .hint-pop .chip { display: inline-block; padding: .12em .55em; border-radius: 1em; font-size: .8em;
+    font-weight: 600; background: hsla(var(--h,230),70%,48%,.18); color: hsl(var(--h,230),80%,72%); }
+  body[data-theme="light"] .hint-pop .chip { color: hsl(var(--h,230),70%,38%); }
+  .hint-pop .meta { color: var(--muted); font-size: .82em; margin-top: .3em; }
+  .hint-pop .text { margin-top: .4em; white-space: pre-wrap; }
+
+  .legend {
+    position: fixed; left: 1.1em; bottom: 1.1em; z-index: 10; max-width: 300px;
+    display: flex; flex-wrap: wrap; gap: .45em; padding: .8em;
+    background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--border);
+    border-radius: .8em; box-shadow: var(--shadow); backdrop-filter: blur(8px);
+  }
+  .legend .chip { cursor: pointer; display: inline-flex; align-items: center; gap: .4em;
+    padding: .2em .6em; border-radius: 1em; font-size: .8em; font-weight: 600;
+    background: hsla(var(--h,230),70%,48%,.16); color: hsl(var(--h,230),85%,74%); }
+  body[data-theme="light"] .legend .chip { color: hsl(var(--h,230),70%,38%); }
+  .legend .chip.on { outline: 2px solid hsl(var(--h,230),80%,60%); }
+  .legend .chip b { font-weight: 700; }
+  .stats { position: fixed; right: 1.1em; bottom: 1.1em; z-index: 10; color: var(--muted);
+    font-size: .78em; font-family: "SF Mono", Menlo, monospace; text-align: right; }
+  .zoombox { position: fixed; right: 1.1em; z-index: 10; display: flex; flex-direction: column; gap: .4em; }
+</style>
+</head>
+<body data-theme="dark">
+  <div class="top">
+    <a id="backHome" href="/" style="display:grid;place-items:center;text-decoration:none"><img class="logo" src="/static/logo.png" alt="AMORAG — Lord of the Lore"></a>
+    <div class="head-txt">
+      <div class="title" data-i18n="title">Граф фактов</div>
+      <div class="sub" id="subInfo">…</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="seg" id="segView">
+      <div data-v="facts" class="on" data-i18n="view.facts">Факты</div>
+      <div data-v="tags" data-i18n="view.tags">Теги</div>
+      <div data-v="pca" data-i18n="view.pca">Смысловая</div>
+    </div>
+    <button class="btn" id="themeBtn" data-hint="Тема"><i data-lucide="moon"></i></button>
+    <button class="btn txt" id="langBtn" data-hint="Язык">RU</button>
+    <a id="backHome2" href="/" style="display:grid;place-items:center;text-decoration:none;color:inherit">
+      <button class="btn" data-hint="К списку фактов"><i data-lucide="list"></i></button>
+    </a>
+  </div>
+
+  <canvas id="cv"></canvas>
+
+  <div class="legend" id="legend"></div>
+  <div class="zoombox">
+    <button class="btn" id="zin" data-hint="Приблизить"><i data-lucide="zoom-in"></i></button>
+    <button class="btn" id="zout" data-hint="Отдалить"><i data-lucide="zoom-out"></i></button>
+    <button class="btn" id="zfit" data-hint="Вписать в экран"><i data-lucide="maximize"></i></button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="hint-pop" id="hint"></div>
+
+<script src="/static/lucide.min.js"></script>
+<script src="/static/graph-layout.js"></script>
+  <script>
+/* ── i18n ── */
+const I18N = {
+  ru: { "title":"Граф фактов", "view.facts":"Факты", "view.tags":"Теги", "view.pca":"Смысловая",
+        "hint.theme":"Тема", "hint.lang":"Язык", "hint.back":"К списку фактов",
+        "hint.zin":"Приблизить", "hint.zout":"Отдалить", "hint.zfit":"Вписать в экран",
+        "stats":"фактов · %t тегов", "superseded":"устаревший" },
+  en: { "title":"Fact graph", "view.facts":"Facts", "view.tags":"Tags", "view.pca":"Semantic",
+        "hint.theme":"Theme", "hint.lang":"Language", "hint.back":"Back to facts",
+        "hint.zin":"Zoom in", "hint.zout":"Zoom out", "hint.zfit":"Fit to screen",
+        "stats":"facts · %t tags", "superseded":"superseded" }
+};
+let lang = localStorage.getItem("amorag.lang") || "ru";
+function t(k) { return (I18N[lang] || I18N.ru)[k] || k; }
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-hint-i]").forEach(el => el.dataset.hint = t(el.dataset.hintI));
+  document.getElementById("langBtn").textContent = lang.toUpperCase();
+}
+
+/* ── палитра тегов (синхронна с index) ── */
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return Math.abs(h); }
+const SPECTRUM = [0, 30, 52, 90, 140, 170, 210, 245, 275, 310, 335];
+const FIXED = { env: 140, gotcha: 52, release: 0, manual: 210, preference: 275 };
+const tagColor = {}; let specIdx = 0;
+function hueOf(tag) {
+  if (tagColor[tag] !== undefined) return tagColor[tag];
+  if (FIXED[tag] !== undefined) { tagColor[tag] = FIXED[tag]; return FIXED[tag]; }
+  let h;
+  if (specIdx < SPECTRUM.length) { h = SPECTRUM[specIdx++]; }
+  else { h = hashStr(tag) % 360; }
+  tagColor[tag] = h; return h;
+}
+
+/* ── данные ── */
+let DATA = { nodes: [], tags: {} };
+let view = "facts";
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+let cam = { x: 0, y: 0, z: 1 };   /* мировые координаты */
+let hoverId = null;
+let factsPos = [];   /* {x,y,r,node} мировые */
+let tagPos = [];     /* {x,y,r,tag,count} */
+
+function positionZoombox() {
+  /* столбик зума — всегда строго под шапкой, какой бы высоты она ни была */
+  const zb = document.querySelector(".zoombox");
+  const top = document.querySelector(".top");
+  if (!zb || !top) return;
+  const narrow = window.innerWidth <= 640;
+  if (narrow) { zb.style.top = "auto"; zb.style.bottom = "4.2rem"; return; }
+  zb.style.bottom = "auto";
+  zb.style.top = Math.round(top.getBoundingClientRect().bottom + 10) + "px";
+}
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  positionZoombox();
+  draw();
+}
+window.addEventListener("resize", resize);
+
+/* ── раскладка фактов: кластеры по тегам ── */
+function layoutFacts() {
+  const cx = 0, cy = 0, R = 560;
+  const tags = Object.keys(DATA.tags);
+  const mainTag = {};       /* узел → главный тег */
+  for (const n of DATA.nodes) mainTag[n.id] = (n.tags && n.tags[0]) || "—";
+  const centers = {};
+  tags.forEach((tg, i) => {
+    const a = (i / tags.length) * Math.PI * 2;
+    const rr = R * (0.35 + 0.65 * Math.min(1, Math.sqrt(DATA.tags[tg] / 40)));
+    centers[tg] = { x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr };
+  });
+  /* «—» (без тега): несколько под-центров по внешнему кольцу, чтобы не сливалось в ком */
+  const SUB = 6;
+  for (let s = 0; s < SUB; s++) {
+    const a = (s / SUB) * Math.PI * 2 + 0.35;
+    centers["—" + s] = { x: cx + Math.cos(a) * R * 0.92, y: cy + Math.sin(a) * R * 0.92 };
+  }
+  /*init позиции возле центроида*/
+  factsPos = DATA.nodes.map(n => {
+    let mt = mainTag[n.id];
+    if (mt === "—") mt = "—" + (hashStr(n.id || "") % SUB);
+    const c = centers[mt];
+    const a = Math.random() * Math.PI * 2, r = Math.random() * 60;
+    return { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: 0, vy: 0, node: n, mt };
+  });
+  /*релаксация: притяжение к центру + отталкивание через пространственную
+    сетку (№8: было попарное O(N²) — на 10k фактов миллиарды сравнений)*/
+  GraphLayout.relaxCluster(factsPos, centers, 160);
+}
+
+/* ── раскладка «Смысловая»: реальные координаты векторов (PCA 768D→2D) ── */
+function layoutPCA() {
+  factsPos = DATA.nodes.map(nd => ({
+    x: nd.sx || 0, y: nd.sy || 0, vx: 0, vy: 0, node: nd,
+    mt: (nd.tags && nd.tags[0]) || "—"
+  }));
+}
+
+/* ── раскладка тегов: пузыри ── */
+function layoutTags() {
+  const entries = Object.entries(DATA.tags).sort((a, b) => b[1] - a[1]);
+  const maxC = entries.length ? entries[0][1] : 1;
+  tagPos = entries.map(([tg, cnt], i) => ({
+    tag: tg, count: cnt,
+    r: 26 + Math.sqrt(cnt / maxC) * 64,
+    placed: false, x: 0, y: 0
+  }));
+  /* спиральное размещение без пересечений */
+  for (const b of tagPos) {
+    if (!b.placed) { b.x = 0; b.y = 0; b.placed = true; }
+    let guard = 0;
+    while (guard++ < 20000) {
+      let hit = null;
+      for (const o of tagPos) {
+        if (o === b || !o.placed) continue;
+        const dx = o.x - b.x, dy = o.y - b.y;
+        if (Math.hypot(dx, dy) < o.r + b.r + 12) { hit = o; break; }
+      }
+      if (!hit) break;
+      /* спираль от центра */
+      const a = guard * 0.35, rr = guard * 0.9;
+      b.x = Math.cos(a) * rr; b.y = Math.sin(a) * rr;
+    }
+    b.placed = true;
+  }
+}
+
+/* ── камера ── */
+function fitView() {
+  const pts = view === "facts" ? factsPos : tagPos;
+  if (!pts.length) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts) {
+    const r = p.r || 3;
+    x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r);
+    x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r);
+  }
+  const pad = 60;
+  cam.z = Math.min((W - pad * 2) / (x1 - x0), (H - 140) / (y1 - y0));
+  cam.z = Math.max(0.1, Math.min(3, cam.z));
+  cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2;
+  draw();
+}
+function w2s(x, y) { return [(x - cam.x) * cam.z + W / 2, (y - cam.y) * cam.z + H / 2 + 20]; }
+function s2w(x, y) { return [(x - W / 2) / cam.z + cam.x, (y - H / 2 - 20) / cam.z + cam.y]; }
+
+/* ── рисование ── */
+let selTag = null;
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const dark = document.body.dataset.theme !== "light";
+  if (view === "facts" || view === "pca") drawFacts(dark); else drawTags(dark);
+  updateStats();
+}
+function drawFacts(dark) {
+  for (const p of factsPos) {
+    const [sx, sy] = w2s(p.x, p.y);
+    if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
+    const n = p.node;
+    const h = (n.tags && n.tags[0]) ? hueOf(n.tags[0]) : 230;
+    const r = Math.max(3.2, (n.superseded ? 2.8 : 4.6) * Math.sqrt(cam.z));
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = n.superseded
+      ? `hsla(${h}, 25%, ${dark ? 50 : 55}%, .5)`
+      : `hsla(${h}, 90%, ${dark ? 72 : 46}%, ${hoverId === n.id ? 1 : .97})`;
+    ctx.fill();
+    if (hoverId === n.id) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r + 4.5, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${h}, 90%, 62%, .9)`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+}
+function drawTags(dark) {
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const b of tagPos) {
+    const [sx, sy] = w2s(b.x, b.y);
+    const r = b.r * cam.z;
+    if (sx + r < 0 || sy + r < 0 || sx - r > W || sy - r > H) continue;
+    const h = hueOf(b.tag);
+    const on = selTag === null || selTag === b.tag;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${h}, 78%, ${dark ? 55 : 55}%, ${on ? (dark ? .34 : .2) : .07})`;
+    ctx.fill();
+    ctx.strokeStyle = `hsla(${h}, 82%, ${dark ? 66 : 45}%, ${on ? .95 : .22})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (r > 22) {
+      ctx.fillStyle = `hsla(${h}, 88%, ${dark ? 82 : 34}%, ${on ? 1 : .3})`;
+      ctx.font = `600 ${Math.max(11, Math.min(r * .38, 22))}px -apple-system, sans-serif`;
+      ctx.fillText(b.tag, sx, sy - 4);
+      ctx.font = `${Math.max(10, Math.min(r * .3, 16))}px "SF Mono", Menlo, monospace`;
+      ctx.fillStyle = `hsla(${h}, 60%, ${dark ? 62 : 45}%, ${on ? .9 : .3})`;
+      ctx.fillText(String(b.count), sx, sy + Math.min(r * .3, 16));
+    }
+  }
+}
+function updateStats() {
+  const active = DATA.nodes.filter(n => !n.superseded).length;
+  document.getElementById("stats").textContent =
+    `${active}+${DATA.nodes.length - active} ${t("stats").replace("%t", Object.keys(DATA.tags).length)}`;
+  document.getElementById("subInfo").textContent =
+    lang === "ru" ? `${DATA.nodes.length} фактов · ${Object.keys(DATA.tags).length} тегов` :
+                    `${DATA.nodes.length} facts · ${Object.keys(DATA.tags).length} tags`;
+}
+
+/* ── хит-тест и хинт ── */
+const hint = document.getElementById("hint");
+cv.addEventListener("mousemove", e => {
+  const [wx, wy] = s2w(e.clientX, e.clientY);
+  let found = null;
+  if (view === "facts" || view === "pca") {
+    const rad = 7 / cam.z;
+    for (const p of factsPos) {
+      if (Math.hypot(p.x - wx, p.y - wy) < rad) { found = p.node; break; }
+    }
+  } else {
+    for (const b of tagPos) {
+      if (Math.hypot(b.x - wx, b.y - wy) < b.r) { found = b; break; }
+    }
+  }
+  const id = found ? (found.id || found.tag) : null;
+  if (id !== hoverId) { hoverId = id; draw(); }
+  if (found) {
+    if (found.preview !== undefined) {
+      const tg = (found.tags && found.tags[0]) || "—";
+      const h = hueOf(tg);
+      hint.innerHTML =
+        `<span class="chip" style="--h:${h}">${esc(tg)}</span>` +
+        (found.superseded ? ` <span class="chip" style="--h:0;opacity:.6">${t("superseded")}</span>` : "") +
+        `<div class="meta">${found.agent ? "@" + esc(found.agent) + " · " : ""}${esc(found.created_at || "")}</div>` +
+        `<div class="text">${esc(found.preview)}</div>`;
+    } else {
+      const h = hueOf(found.tag);
+      hint.innerHTML = `<span class="chip" style="--h:${h}">${esc(found.tag)}</span>` +
+        `<div class="meta">${found.count} ${lang === "ru" ? "фактов" : "facts"}</div>`;
+    }
+    hint.classList.add("show");
+    const hr = hint.getBoundingClientRect();
+    hint.style.left = Math.min(e.clientX + 14, window.innerWidth - hr.width - 10) + "px";
+    hint.style.top = Math.min(e.clientY + 14, window.innerHeight - hr.height - 10) + "px";
+    cv.style.cursor = "pointer";
+  } else {
+    hint.classList.remove("show");
+    cv.style.cursor = drag ? "grabbing" : "grab";
+  }
+});
+cv.addEventListener("mouseleave", () => { hint.classList.remove("show"); hoverId = null; draw(); });
+function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
+/* клик по точке → открыть факт на главной */
+cv.addEventListener("click", () => {
+  if (hoverId && view !== "tags" && DATA.nodes.some(n => n.id === hoverId)) {
+    window.location.href = "/#" + hoverId;
+  }
+});
+
+/* ── пан/зум ── */
+let drag = null;
+cv.addEventListener("mousedown", e => { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; cv.classList.add("dragging"); });
+window.addEventListener("mouseup", () => { drag = null; cv.classList.remove("dragging"); });
+window.addEventListener("mousemove", e => {
+  if (!drag) return;
+  cam.x = drag.cx - (e.clientX - drag.x) / cam.z;
+  cam.y = drag.cy - (e.clientY - drag.y) / cam.z;
+  draw();
+});
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+  const [wx, wy] = s2w(e.clientX, e.clientY);
+  cam.z = Math.max(0.08, Math.min(6, cam.z * f));
+  const [wx2, wy2] = s2w(e.clientX, e.clientY);
+  cam.x += wx - wx2; cam.y += wy - wy2;
+  draw();
+}, { passive: false });
+
+/* ── легенда-теги (клик = подсветка кластера) ── */
+function buildLegend() {
+  const lg = document.getElementById("legend");
+  const entries = Object.entries(DATA.tags).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  lg.innerHTML = entries.map(([tg, c]) =>
+    `<span class="chip" data-tg="${esc(tg)}" style="--h:${hueOf(tg)}">${esc(tg)} <b>${c}</b></span>`).join("");
+  lg.querySelectorAll(".chip").forEach(ch => {
+    ch.onclick = () => {
+      selTag = selTag === ch.dataset.tg ? null : ch.dataset.tg;
+      lg.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.tg === selTag));
+      if (view === "tags") { layoutTags(); fitView(); } else draw();
+    };
+  });
+}
+
+/* ── вид ── */
+function setView(v) {
+  view = v;
+  document.querySelectorAll("#segView > div").forEach(d => d.classList.toggle("on", d.dataset.v === v));
+  selTag = null;
+  document.querySelectorAll("#legend .chip").forEach(x => x.classList.remove("on"));
+  if (v === "facts") layoutFacts();
+  else if (v === "pca") layoutPCA();
+  else layoutTags();
+  fitView();
+}
+document.querySelectorAll("#segView > div").forEach(d => d.onclick = () => setView(d.dataset.v));
+
+/* ── тема/язык ── */
+function setTheme(th) {
+  document.body.dataset.theme = th;
+  localStorage.setItem("amorag.theme", th);
+  document.querySelector("#themeBtn").innerHTML =
+    `<i data-lucide="${th === "dark" ? "moon" : "sun"}"></i>`;
+  if (window.lucide) lucide.createIcons();
+  draw();
+}
+document.getElementById("themeBtn").onclick = () =>
+  setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+document.getElementById("langBtn").onclick = () => {
+  lang = lang === "ru" ? "en" : "ru";
+  localStorage.setItem("amorag.lang", lang);
+  applyI18n(); positionZoombox(); draw();
+};
+
+/* zoom-кнопки */
+document.getElementById("zin").onclick = () => { cam.z = Math.min(6, cam.z * 1.25); draw(); };
+document.getElementById("zout").onclick = () => { cam.z = Math.max(0.08, cam.z / 1.25); draw(); };
+document.getElementById("zfit").onclick = fitView;
+
+/* ── старт ── */
+(async function init() {
+  setTheme(localStorage.getItem("amorag.theme") || "dark");
+  // выбранная тема-интерфейс сохраняется при любых переходах
+  const ui = localStorage.getItem("amorag.ui") === "classic" ? "classic" : "galaxy";
+  document.body.dataset.ui = ui;
+  document.querySelectorAll("#backHome, #backHome2").forEach(a => {
+    a.setAttribute("href", ui === "classic" ? "/classic" : "/");
+  });
+  applyI18n();
+  resize();
+  const headers = {"Content-Type": "application/json"};
+  const tok = sessionStorage.getItem("amorag.token");
+  if (tok) headers["X-Web-Token"] = tok;
+  let r = await fetch("/api/graph", {headers});
+  if (r.status === 401) {
+    const tok2 = prompt("Требуется X-Web-Token:");
+    if (tok2) {
+      sessionStorage.setItem("amorag.token", tok2);
+      r = await fetch("/api/graph", {headers: {...headers, "X-Web-Token": tok2}});
+    }
+  }
+  DATA = await r.json();
+  buildLegend();
+  setView("facts");
+})();
+</script>
+</body>
+</html>

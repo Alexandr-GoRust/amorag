@@ -1,0 +1,26 @@
+# Конфигурация Hermes для AMORAG.
+# Вставить в ~/.hermes/config.yaml (секции верхнего уровня).
+# ${HOME} разворачивается Hermes — не пишите ~ в YAML.
+
+mcp_servers:
+  amorag:
+    command: "${HOME}/.local/share/amorag/venv/bin/amorag-mcp"
+    env:
+      PYTHONPATH: ""
+      AMORAG_AGENT: "hermes"        # <- кто пишет: имя агента (hermes / zcode / minimax-code / kimi / claude / codex)
+    transport: stdio
+    enabled: true
+
+# Toolset MCP-сервера должен быть объявлен для платформы, иначе
+# агент его не увидит.
+platform_toolsets:
+  gui: [amorag]
+
+# Авто-recall: плагин подкладывает релевантные факты в каждый ход.
+# Плагин ставится из integrations/hermes/plugin/amorag-memory/ — см. README там.
+memory:
+  provider: "amorag-memory"
+
+# После правки config.yaml нужен полный перезапуск gateway с флагом -k:
+# без него дочерние MCP-процессы не пересоздаются и toolset сессии
+# не обновляется. Cmd+N недостаточно.

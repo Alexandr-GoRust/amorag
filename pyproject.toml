@@ -1,0 +1,64 @@
+[build-system]
+# PEP 639 (license строкой, license-files) — нужна setuptools>=77
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amorag"
+version = "0.10.0"
+description = "Общая память для ИИ-агентов: локальное векторное хранилище с поиском по смыслу, сервер MCP, веб-интерфейс и бот Telegram. Qdrant + Ollama, без облака."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{name = "Alexandr Belshin"}]
+keywords = ["agent-memory", "mcp", "qdrant", "ollama", "vector-search", "semantic-search", "amorag"]
+dependencies = [
+    "qdrant-client>=1.10",
+    "ollama>=0.3",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.0",
+]
+web = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+tg = [
+    "aiogram>=3.30",  # богатые сообщения (Bot API 10.5): InputRichMessageMedia появился в aiogram 3.30.0
+]
+dev = [
+    "pytest>=7.0",
+    "build>=1.0",
+    "openapi-spec-validator>=0.7",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+amorag = "amorag.cli:main"
+amorag-mcp = "amorag.mcp_server:main"
+amorag-web = "amorag.web.app:main"
+amorag-tg = "amorag.tg.bot:main"
+
+[project.urls]
+Homepage = "https://github.com/Alexandr-GoRust/amorag"
+Repository = "https://github.com/Alexandr-GoRust/amorag"
+Issues = "https://github.com/Alexandr-GoRust/amorag/issues"
+Changelog = "https://github.com/Alexandr-GoRust/amorag/blob/main/CHANGELOG.md"
+"Code of Conduct" = "https://github.com/Alexandr-GoRust/amorag/blob/main/CODE_OF_CONDUCT.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md"]
+"amorag.web" = ["static/*.html", "static/*.js", "static/*.png"]
+"amorag.tg" = ["assets/*.png"]
+
+# third-party notices (Lucide ISC и зависимости) едут в sdist и wheel:
+# их перечень — в license-files секции [project]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "Claude Code — два способа.",
+    "1) Командой:",
+    "   claude mcp add --transport stdio --env AMORAG_AGENT=claude amorag -- <HOME>/.local/share/amorag/venv/bin/amorag-mcp",
+    "2) Этим JSON: сохранить как .mcp.json в корне проекта либо добавить секцию",
+    "   mcpServers в ~/.claude.json. Если там уже есть другие серверы —",
+    "   добавьте только сервер amorag.",
+    "Замените <HOME> на домашний каталог: путь command должен быть абсолютным."
+  ],
+  "mcpServers": {
+    "amorag": {
+      "command": "<HOME>/.local/share/amorag/venv/bin/amorag-mcp",
+      "args": [],
+      "env": {
+        "PYTHONPATH": "",
+        "AMORAG_AGENT": "claude"
+      }
+    }
+  }
+}

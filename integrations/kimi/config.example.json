@@ -1,0 +1,19 @@
+{
+  "_comment": [
+    "Kimi (настольное приложение Kimi, среда kimi-code) — файл:",
+    "~/Library/Application Support/kimi-desktop/daimon-share/daimon/runtime/kimi-code/home/mcp.json",
+    "(macOS; путь на момент написания). Если там уже есть другие серверы —",
+    "добавьте только секцию amorag в mcpServers.",
+    "Замените <HOME> на домашний каталог: путь command должен быть абсолютным.",
+    "command ведёт на обёртку amorag-mcp.sh из этого каталога: без неё сервер",
+    "падает при старте из-за прокси-переменных Kimi. Установка обёртки — в её шапке."
+  ],
+  "mcpServers": {
+    "amorag": {
+      "command": "<HOME>/.local/share/amorag/amorag-mcp.sh",
+      "env": {
+        "AMORAG_AGENT": "kimi"
+      }
+    }
+  }
+}
