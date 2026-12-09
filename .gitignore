@@ -35,3 +35,4 @@ Thumbs.db
 
 # реальный env compose (токены) — не коммитить, только .env.example
 .env
+node_modules

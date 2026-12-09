@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AMORAG — бот Telegram на демо-архиве</title>
+<!--
+  Рамка для скриншотов бота: документ, который бот отправляет в Telegram
+  (demo/telegram_docs.py), в облике мессенджера. Содержимое экранов вводит
+  scripts/shoot-demo.mjs вызовом showScreens(экраны).
+-->
+<style>
+  :root {
+    --fg: #F5F5F5; --muted: #A4A7A9; --link: #BF81C9; --primary: #BF81C9; --on-primary: #240D3B;
+    --danger: #FF9E9E; --danger-bg: rgba(255, 158, 158, .13); --success: #8FD08F; --success-bg: rgba(143, 208, 143, .16);
+    --rule: rgba(245, 245, 245, .24); --stripe: rgba(245, 245, 245, .06); --kb-bg: rgba(88, 49, 102, .92);
+    --bar: #34393E; --bubble: #34393E; --out: #6D4599;
+    --wall: linear-gradient(176deg, #240D3B 0%, #643D90 26%, #B487C6 46%, #6D4596 63%, #5A3178 74%, #4D265A 84%, #472354 94%, #401A4C 100%);
+  }
+  html { font-size: 16px; }
+  body { margin: 0; background: transparent; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+  #stage { display: flex; gap: 2rem; padding: 1.5rem; width: max-content; }
+  .phone { width: 23.5rem; height: 47rem; border-radius: 2.2rem; overflow: hidden; position: relative;
+    display: flex; flex-direction: column; background: var(--wall);
+    box-shadow: 0 0 0 1px rgba(128, 128, 128, .5), 0 1.2rem 2.4rem rgba(0, 0, 0, .35); }
+  .top { flex: none; display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem .6rem; background: var(--bar); }
+  .top .back { font-size: 1.7rem; line-height: 1; color: var(--link); width: 1.2rem; }
+  .top img { width: 2rem; height: 2rem; border-radius: 50%; }
+  .top b { font-size: .95rem; font-weight: 600; display: block; line-height: 1.2; }
+  .top small { font-size: .72rem; color: var(--muted); }
+  .chat { flex: 1; min-height: 0; overflow: hidden; padding: .8rem .45rem .6rem; display: flex; flex-direction: column; }
+  .msg { display: flex; margin-bottom: .5rem; }
+  .chat > .msg:first-child { margin-top: auto; }  /* короткое сообщение прижато к низу чата — как в мессенджере */
+  .msg.out { justify-content: flex-end; }
+  .bubble { max-width: 88%; background: var(--bubble); border-radius: 1rem; padding: .55rem .7rem .4rem; min-width: 0; }
+  .msg.rich .bubble { max-width: 96%; padding-bottom: .3rem; }
+  .msg.out .bubble { background: var(--out); }
+  .plain { font-size: .95rem; line-height: 1.32; }
+  .doc { font-size: .9rem; line-height: 1.32; }
+  .doc h4 { font-size: .98rem; font-weight: 700; margin: .15rem 0 .35rem; }
+  .doc img.hdr { display: block; width: calc(100% + 1.4rem); margin: -.55rem -.7rem .5rem; max-width: none; border-radius: .95rem .95rem 0 0; }
+  .doc p { margin: .2rem 0 .45rem; }
+  .doc footer { font-size: .78rem; color: var(--muted); margin: .35rem 0 .1rem; }
+  .doc blockquote { margin: .35rem 0 .55rem; padding: .1rem 0 .1rem .6rem; border-left: 2px solid var(--rule); overflow-wrap: anywhere; }
+  table.doc { border-collapse: collapse; width: 100%; margin: .25rem 0 .5rem; }
+  .doc th, .doc td { border: 1px solid var(--rule); padding: .24rem .36rem; vertical-align: middle; text-align: left; overflow-wrap: anywhere; }
+  .doc th { font-weight: 700; text-align: center; }
+  .doc [valign="top"] { vertical-align: top; }
+  .doc th, .doc .b { white-space: nowrap; }
+  .doc [align="center"] { text-align: center; }
+  table.doc.striped tr:nth-child(even) td { background: var(--stripe); }
+  .b { color: var(--link); cursor: pointer; text-decoration: none; }
+  .b.primary { display: inline-block; background: var(--primary); color: var(--on-primary); border-radius: .4rem; padding: .02rem .42rem; }
+  .b.danger { display: inline-block; background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); border-radius: .4rem; padding: 0 .38rem; }
+  .b.success { display: inline-block; background: var(--success-bg); color: var(--success); border: 1px solid var(--success); border-radius: .4rem; padding: 0 .38rem; }
+  .doc td .b + .b { margin-left: .5rem; }
+  .trow { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin: .12rem 0 .4rem; }
+  .trow.c { justify-content: center; }
+  .reply { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 6px .3rem 0; }
+  .kbr { display: flex; gap: 6px; }
+  .kbr > a { flex: 1; text-align: center; padding: .56rem .3rem; color: var(--fg); background: var(--kb-bg); border-radius: .62rem; font-size: .95rem; font-weight: 500; white-space: nowrap; }
+  .composer { flex: none; display: flex; align-items: center; gap: .5rem; padding: .5rem .7rem .8rem; }
+  .composer input { flex: 1; min-width: 0; font: inherit; font-size: .95rem; color: var(--fg); background: var(--bar);
+    border: 1px solid var(--rule); border-radius: 1.1rem; padding: .48rem .9rem; }
+  .composer input::placeholder { color: var(--muted); }
+  .composer .send { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+    border-radius: 50%; background: var(--link); color: #FFFFFF; font-size: 1.15rem; line-height: 1; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+  // Документ бота → разметка рамки: кнопки-«пилюли» и строки кнопок — ссылками
+  const display = src => src
+    .replace(/<img src="tg:\/\/photo\?id=header"[^>]*\/>/g, '<img class="hdr" src="../src/amorag/tg/assets/header.png" alt="AMORAG">')
+    .replace(/<tg-button type="url" url="[^"]*">([\s\S]*?)<\/tg-button>/g, '<a class="b" role="button">$1</a>')
+    .replace(/<tg-button type="callback_data" style="(\w+)" data="[^"]*">([\s\S]*?)<\/tg-button>/g,
+      (_, style, text) => `<a class="b${style === "link" ? "" : " " + style}" role="button">${text}</a>`)
+    .replace(/<tg-button-row align="center">/g, '<div class="trow c">')
+    .replace(/<tg-button-row align="left">/g, '<div class="trow">')
+    .replace(/<\/tg-button-row>/g, "</div>")
+    .replace(/<table bordered striped compact>/g, '<table class="doc striped">')
+    .replace(/<table compact>/g, '<table class="doc">')
+    .replace(/<blockquote expandable>/g, '<blockquote class="fold">');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function phone(screen) {
+    const el = document.createElement("div");
+    el.className = "phone";
+    el.innerHTML =
+      '<div class="top"><span class="back">‹</span><img src="../src/amorag/web/static/logo.png" alt="">' +
+      '<div><b>AMORAG · Lord of the Lore</b><small>бот</small></div></div>' +
+      '<div class="chat">' +
+      (screen.out ? `<div class="msg out"><div class="bubble"><div class="plain">${esc(screen.out)}</div></div></div>` : "") +
+      `<div class="msg rich"><div class="bubble"><div class="doc">${display(screen.doc)}</div></div></div></div>` +
+      (screen.kb.length ? '<div class="reply">' + screen.kb.map(row =>
+        '<div class="kbr">' + row.map(text => `<a role="button">${esc(text)}</a>`).join("") + "</div>").join("") + "</div>" : "") +
+      '<div class="composer"><input type="text" placeholder="Сообщение"><span class="send">↑</span></div>';
+    return el;
+  }
+  window.showScreens = screens => {
+    document.getElementById("stage").replaceChildren(...screens.map(phone));
+  };
+</script>
+</body>
+</html>

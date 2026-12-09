@@ -52,7 +52,9 @@ uv pip compile pyproject.toml --all-extras \
 Перед запросом на вливание: полный зелёный прогон, `bash scripts/check-doc-hygiene.sh .`
 (документация без личных путей и посторонних имён; имена конкретных агентов и клиентов —
 только в `integrations/`); правки страниц интерфейса —
-`node --check` на извлечённый `<script>`.
+`node --check` на извлечённый `<script>`. После правок страниц интерфейса переснимите
+изображения README: `node scripts/shoot-demo.mjs` (нужны Playwright и демо-коллекция —
+см. комментарий в сценарии).
 
 Для сопровождающих есть локальные git-хуки (`scripts/githooks/`, включаются
 `git config core.hooksPath scripts/githooks`): запрет прямого коммита в `dev` и

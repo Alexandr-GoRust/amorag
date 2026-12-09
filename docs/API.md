@@ -376,9 +376,10 @@ Response `_score` — косинусная близость `1 - cosine_distance
 | Метод | Путь | Назначение |
 |---|---|---|
 | GET | `/api/meta` | счётчики (все/активные/устаревшие/без тега), теги, авторы, версия, коллекция |
+| GET | `/api/facts/count` | число всех записей, включая погашшие: `{count, collection}` |
 | GET | `/api/facts` | список/поиск: `q` (семантически), `status` (active/old/untagged/all), `tag`, `author`, `sort` (date_desc/date_asc/tag/author/score), `limit`, `offset`. Фильтры считаются Qdrant'ом (payload-индексы `agent`/`tags`/`superseded`/`created_at`) — при поиске фильтр в самом запросе, «съедания» фильтрами нет. Ответ: `{items: [факт], total, truncated, notice}` — `total` точное число по фильтру (Qdrant count), `truncated` — скан оборвался лимитом страниц. Факт: `id`, `short_id`, `tags[]`, `agent`, `created_at`, `superseded`, `coords {x,y}` (PCA-проекция), `score` (при поиске) |
 | POST | `/api/facts` | создать факт: `{text, tags[], author}` |
-| GET | `/api/facts/{id}` | один факт |
+| GET | `/api/facts/{id}` | один факт; идентификатор, который не может быть точкой (не UUID), — тоже 404 |
 | PUT | `/api/facts/{id}` | редактировать: `{text, tags[], author}` — мержится в payload без потери agent/superseded |
 | POST | `/api/facts/{id}/supersede` | заменить факт новым: `{text, tag, author}` — старый помечается `superseded`, создаётся запись-замена. Повтор с теми же данными нового факта не создаёт (идемпотентно); с пустым `text` старый только гаснет, замены нет |
 | DELETE | `/api/facts/{id}` | удалить навсегда |

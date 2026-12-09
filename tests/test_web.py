@@ -472,3 +472,35 @@ def test_classic_theme_page(client):
     assert r2.status_code == 200
     assert 'id="sClassic"' in r2.text               # ряд «Интерфейс» в настройках AMORAG
     assert "location.href='/classic'" in r2.text
+
+
+# ── идентификатор, который не может быть точкой: 404, а не 500 ─────────────
+
+
+def test_count_endpoint_matches_openapi(client, fast_embed):
+    """GET /api/facts/count объявлен в схеме (CountResponse) и отвечает числом всех
+    записей, включая погашшие; слово count не попадает в /api/facts/{fact_id}."""
+    c, st = client
+    _add(client, "первый факт для счёта")
+    second = _add(client, "второй факт для счёта")
+    r = c.post(f"/api/facts/{second['id']}/supersede", json={"text": "замена второго факта"},
+               headers=_headers(st))
+    assert r.status_code == 200, r.text
+    r = c.get("/api/facts/count", headers=_headers(st))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["count"] == 3 and body["collection"] == COLLECTION
+
+
+def test_invalid_fact_id_is_404_not_500(client):
+    """Не-UUID не может быть точкой Qdrant: каждый маршрут с {fact_id} отвечает
+    «не найдено». До исправления такие адреса отдавали ошибку 500."""
+    c, st = client
+    h = _headers(st)
+    for bad in ("count", "not-a-uuid", "123"):
+        # слово count — это отдельный маршрут (см. предыдущий тест); остальные GET — «не найдено»
+        if bad != "count":
+            assert c.get(f"/api/facts/{bad}", headers=h).status_code == 404, bad
+        assert c.put(f"/api/facts/{bad}", json={"text": "правка"}, headers=h).status_code == 404, bad
+        assert c.post(f"/api/facts/{bad}/supersede", json={"text": "замена"}, headers=h).status_code == 404, bad
+        assert c.delete(f"/api/facts/{bad}", headers=h).status_code == 404, bad
